@@ -23,6 +23,7 @@ import dev.dmigrate.driver.PreGenerationValidator
 import dev.dmigrate.driver.SqliteNamedSequenceMode
 import dev.dmigrate.driver.mysqlContext
 import dev.dmigrate.driver.sqliteContext
+import dev.dmigrate.format.SchemaFileRead
 import dev.dmigrate.format.SchemaFileResolver
 import dev.dmigrate.format.report.TransformationReportWriter
 import dev.dmigrate.text.icu.IcuUnicodeTextService
@@ -47,6 +48,7 @@ internal data class SchemaGenerateOptions(
     val migrationOverlays: List<Path> = emptyList(),
     val cliContext: CliContext,
     val configPath: Path? = null,
+    val strict: Boolean = false,
 )
 
 /** Die aus CLI und Konfigurationsdatei zusammengefuehrten `ddl:`-Werte. */
@@ -60,7 +62,7 @@ private data class EffectiveDdlSettings(
 )
 
 internal data class SchemaGenerateWiringBundle(
-    val schemaReader: (Path) -> SchemaDefinition,
+    val schemaReader: (Path) -> SchemaFileRead,
     val generatorLookup: (DatabaseDialect) -> DdlGenerator,
     val preGenerationValidatorLookup: (DatabaseDialect) -> PreGenerationValidator,
     val reportWriter: (Path, DdlResult, SchemaDefinition, String, Path, String?, DdlGenerationOptions) -> Unit,
@@ -90,7 +92,7 @@ internal object DefaultSchemaGenerateWiringFactory : SchemaGenerateWiringFactory
         val formatter = OutputFormatter(cliContext, IcuUnicodeTextService())
         val reportWriter = TransformationReportWriter()
         return SchemaGenerateWiringBundle(
-            schemaReader = { path -> SchemaFileResolver.codecForPath(path).read(path) },
+            schemaReader = { path -> SchemaFileResolver.codecForPath(path).readWithDiagnostics(path) },
             generatorLookup = { DatabaseDriverRegistry.get(it).ddlGenerator() },
             preGenerationValidatorLookup = { DatabaseDriverRegistry.get(it).preGenerationValidator() },
             reportWriter = { path, result, schema, dialect, src, splitModeStr, ddlOptions ->
@@ -176,6 +178,7 @@ internal object SchemaGenerateWiring {
         val splitMode = if (options.split == "pre-post") SplitMode.PRE_POST else SplitMode.SINGLE
         val request = SchemaGenerateRequest(
             source = options.source,
+            strict = options.strict,
             target = options.target,
             spatialProfile = options.spatialProfile,
             partitionStorage = ddl.partitionStorage,

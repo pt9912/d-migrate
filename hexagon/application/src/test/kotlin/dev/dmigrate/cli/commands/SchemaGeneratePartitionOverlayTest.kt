@@ -23,6 +23,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import dev.dmigrate.format.SchemaFileRead
 import java.nio.file.Path
 
 /**
@@ -96,7 +97,7 @@ class SchemaGeneratePartitionOverlayTest : FunSpec({
         val errors = mutableListOf<String>()
         var notes: List<String> = emptyList()
         val runner = SchemaGenerateRunner(
-            schemaReader = { schema },
+            schemaReader = { SchemaFileRead(schema) },
             validator = { ValidationResult() },
             generatorLookup = { generator },
             reportWriter = { _, result, _, _, _, _, _ ->

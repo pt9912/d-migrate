@@ -25,6 +25,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import dev.dmigrate.format.SchemaFileRead
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Comparator
@@ -428,7 +429,7 @@ class SchemaGenerateWiringTest : FunSpec({
                 tables: {}
                 """.trimIndent(),
             )
-            val schema = bundle.schemaReader(schemaPath)
+            val schema = bundle.schemaReader(schemaPath).schema
             val result = DdlResult(listOf(DdlStatement("CREATE TABLE generated (id INT);")))
 
             schema.name shouldBe "Default Generate"
@@ -526,7 +527,7 @@ private class RecordingSchemaGenerateFactory(
         return SchemaGenerateWiringBundle(
             schemaReader = { path ->
                 schemaReads.add(path)
-                validGenerateSchema()
+                SchemaFileRead(validGenerateSchema())
             },
             generatorLookup = { dialect ->
                 generatorLookups.add(dialect)

@@ -28,6 +28,8 @@ class SchemaGenerateCommand : CliktCommand(name = "generate") {
     val source by option("--source", help = "Path to schema file (YAML/JSON)")
         .path(mustExist = true, canBeDir = false)
         .required()
+    val strict by option("--strict", help = "Treat unknown schema file keys as validation errors").flag()
+
     val target by option("--target", help = "Target database dialect (postgresql, mysql, sqlite, mssql, oracle)")
         .required()
     val output by option("--output", help = "Output file path (default: stdout)")
@@ -88,6 +90,7 @@ class SchemaGenerateCommand : CliktCommand(name = "generate") {
         val exitCode = SchemaGenerateWiring.execute(
             SchemaGenerateOptions(
                 source = source,
+                strict = strict,
                 target = target,
                 output = output,
                 report = report,

@@ -26,6 +26,8 @@ import dev.dmigrate.driver.SpatialProfilePolicy
 import dev.dmigrate.driver.TransformationNote
 import dev.dmigrate.driver.mysqlContext
 import dev.dmigrate.driver.sqliteContext
+import dev.dmigrate.format.SchemaFileRead
+import dev.dmigrate.format.UNKNOWN_SCHEMA_KEY
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.DateTimeException
@@ -109,6 +111,7 @@ data class SchemaGenerateRequest(
      * Wirkungslos fuer jeden anderen Dialekt.
      */
     val postgresqlDefaultSchema: String? = null,
+    val strict: Boolean = false,
 )
 
 /**
@@ -123,7 +126,7 @@ data class SchemaGenerateRequest(
  * - 7 schema file parse error
  */
 class SchemaGenerateRunner(
-    private val schemaReader: (Path) -> SchemaDefinition,
+    private val schemaReader: (Path) -> SchemaFileRead,
     private val validator: (SchemaDefinition) -> ValidationResult =
         { SchemaValidator().validate(it) },
     private val generatorLookup: (DatabaseDialect) -> DdlGenerator,
@@ -179,14 +182,15 @@ class SchemaGenerateRunner(
         val dialect = pre.dialect
         val options = pre.options
 
-        val schema = try {
+        val read = try {
             schemaReader(request.source)
         } catch (e: Exception) {
             printError("Failed to parse schema file: ${e.message}", request.source.toString())
             return 7
         }
 
-        val validationResult = validator(schema)
+        val schema = read.schema
+        val validationResult = read.withKeyDiagnostics(validator(schema), request.strict)
         if (!validationResult.isValid) {
             printValidationResult(validationResult, schema, request.source.toString())
             return 3
@@ -205,7 +209,10 @@ class SchemaGenerateRunner(
         val preGenErrors = preGenerationValidatorLookup(dialect).validate(effectiveSchema, options)
         if (preGenErrors.isNotEmpty()) {
             printValidationResult(
-                ValidationResult(errors = preGenErrors),
+                ValidationResult(
+                    errors = preGenErrors,
+                    warnings = validationResult.warnings.filter { it.code == UNKNOWN_SCHEMA_KEY },
+                ),
                 effectiveSchema,
                 request.source.toString(),
             )
@@ -218,8 +225,11 @@ class SchemaGenerateRunner(
         val generated = generator.generate(effectiveSchema, effectiveOptions)
         // Die Uebersetzung geschieht vor dem Generator; ohne diese Meldungen
         // saehe der Anwender nur RANGE-DDL fuer ein Schema, das LIST sagt.
-        val withOverlayNotes = generated.copy(globalNotes = generated.globalNotes + prepared.notes)
-        val result = withSuppressionNoteIfNeeded(withOverlayNotes, request)
+        val keyNotes = validationResult.warnings.filter { it.code == UNKNOWN_SCHEMA_KEY }.map {
+            TransformationNote(NoteType.WARNING, it.code, it.objectPath, it.message)
+        }
+        val withNotes = generated.copy(globalNotes = generated.globalNotes + prepared.notes + keyNotes)
+        val result = withSuppressionNoteIfNeeded(withNotes, request)
 
         val splitExit = checkSplitDiagnostics(request, result)
         if (splitExit != null) return splitExit

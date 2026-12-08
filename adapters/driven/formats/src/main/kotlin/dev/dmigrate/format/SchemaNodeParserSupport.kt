@@ -67,4 +67,4 @@ internal fun JsonNode.toStringList(): List<String> =
     if (isArray) map { it.asSchemaText() } else emptyList()
 
 internal fun JsonNode.objectEntries(): Sequence<Pair<String, JsonNode>> =
-    fieldNames().asSequence().map { fieldName -> fieldName to get(fieldName) }
+    properties().asSequence().map { (name, value) -> name to value }

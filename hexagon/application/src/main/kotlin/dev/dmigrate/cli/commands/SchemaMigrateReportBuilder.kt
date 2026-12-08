@@ -62,7 +62,7 @@ internal object SchemaMigrateReportBuilder {
                     diagnosticCodes = blocker.diagnostics.map { d -> d.code },
                 )
             },
-            diagnostics = mergeDiagnostics(plan, rendered),
+            diagnostics = mergeDiagnostics(plan, rendered) + schemaKeyDiagnostics(source, target),
             materializedViews = SchemaMigrateMaterializedViewContractBuilder.build(plan, rendered, dialect),
             overlays = overlayReportItems.map { item ->
                 SchemaMigrateOverlayView(

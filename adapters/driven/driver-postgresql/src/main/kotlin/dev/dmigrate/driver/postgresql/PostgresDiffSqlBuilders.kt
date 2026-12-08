@@ -68,9 +68,8 @@ internal class PostgresDiffSqlBuilders(private val typeMapper: PostgresTypeMappe
         // nirgends, und der Vergleich meldet nach jedem Lauf Drift.
         EnumValueCheck.inlineValues(col.type)?.let { parts += EnumValueCheck.clauseNamedIfSet(col.type, name, it, ::quote) }
         col.references?.let { ref ->
-            val onDelete = ref.onDelete?.let { " ON DELETE ${referentialActionSql(it)}" } ?: ""
-            val onUpdate = ref.onUpdate?.let { " ON UPDATE ${referentialActionSql(it)}" } ?: ""
-            parts += "REFERENCES ${quote(ref.table)}(${quote(ref.column)})$onDelete$onUpdate"
+            val actions = referentialActionClauses(ref.onDelete, ref.onUpdate)
+            parts += "REFERENCES ${quote(ref.table)}(${quote(ref.column)})$actions"
         }
         return parts.joinToString(" ")
     }
@@ -84,7 +83,8 @@ internal class PostgresDiffSqlBuilders(private val typeMapper: PostgresTypeMappe
             val cols = c.columns?.joinToString(", ") { quote(it) } ?: return null
             val ref = c.references ?: return null
             val refCols = ref.columns.joinToString(", ") { quote(it) }
-            "CONSTRAINT ${quote(c.name)} FOREIGN KEY ($cols) REFERENCES ${quote(ref.table)}($refCols)"
+            val actions = referentialActionClauses(ref.onDelete, ref.onUpdate)
+            "CONSTRAINT ${quote(c.name)} FOREIGN KEY ($cols) REFERENCES ${quote(ref.table)}($refCols)$actions"
         }
         // F.5 Sub-Slice B (2026-05-19): PostgreSQL native CHECK
         // rendering. The expression is interpolated as-is — see the
@@ -197,7 +197,11 @@ internal class PostgresDiffSqlBuilders(private val typeMapper: PostgresTypeMappe
     fun replaceViewSql(name: String, v: ViewDefinition): String =
         "CREATE OR REPLACE VIEW ${quote(name)} AS ${v.query?.trimEnd(';')};"
 
-    fun referentialActionSql(action: ReferentialAction): String = ReferentialActions.sql(action)
+    private fun referentialActionClauses(onDelete: ReferentialAction?, onUpdate: ReferentialAction?): String =
+        buildString {
+            onDelete?.let { append(" ON DELETE ").append(ReferentialActions.sql(it)) }
+            onUpdate?.let { append(" ON UPDATE ").append(ReferentialActions.sql(it)) }
+        }
 
     fun anonIndexName(table: String, idx: IndexDefinition): String =
         "${table}_${idx.keyLabels.joinToString("_")}_idx"

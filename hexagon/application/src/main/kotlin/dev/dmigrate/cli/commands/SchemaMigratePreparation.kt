@@ -84,6 +84,9 @@ internal class SchemaMigratePreparation(
             ?: return SchemaMigratePreparationResult.ExitEarly(7)
         val (sourceNormalized, targetNormalized) = normalized
 
+        for (warning in schemaKeyDiagnostics(sourceNormalized, targetNormalized).filter { it.severity == "WARNING" }) {
+            stderr("Warning [${warning.code}]: ${warning.message}")
+        }
         if (!sourceNormalized.validation.isValid || !targetNormalized.validation.isValid) {
             val exit = emitValidationFailure(request, sourceNormalized, targetNormalized)
             return SchemaMigratePreparationResult.ExitEarly(exit)
@@ -311,7 +314,7 @@ internal class SchemaMigratePreparation(
             dialect = dialectName,
             planOnly = request.planOnly,
             blockers = emptyList(),
-            diagnostics = emptyList(),
+            diagnostics = schemaKeyDiagnostics(source, target),
             operations = emptyList(),
             statements = null,
             summary = SchemaMigrateSummary(),

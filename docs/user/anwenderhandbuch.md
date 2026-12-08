@@ -3768,6 +3768,12 @@ Fortschritt/Warnungen nach stderr.
 | Option | Beschreibung |
 | ------ | ------------ |
 | `--source` | Schema-Datei (YAML/JSON), Pflicht |
+| `--strict` | Bei unbekannten Schlüsseln in Schemadateien mit Exit `3` abbrechen |
+
+Ohne `--strict` meldet d-migrate unbekannte Schlüssel in YAML und JSON mit
+ihrem Pfad. Bei `schema generate` und `schema migrate` erscheinen sie
+zusätzlich im Report. Beim Migrieren bezeichnet der Report den Dateioperanden
+als `source` oder `target`.
 
 #### A.3 `schema compare`
 
@@ -3782,6 +3788,7 @@ Fortschritt/Warnungen nach stderr.
 | Option | Beschreibung |
 | ------ | ------------ |
 | `--source` | Schema-Datei (Pflicht) |
+| `--strict` | Bei unbekannten Schlüsseln in Schemadateien mit Exit `3` abbrechen |
 | `--target` | `postgresql`, `mysql`, `sqlite`, `mssql`, `oracle` (Pflicht) |
 | `--output` | Ausgabedatei (Standard: stdout) |
 | `--report` | Report-Datei (Standard: `<output>.report.yaml`) |
@@ -3820,6 +3827,7 @@ Fortschritt/Warnungen nach stderr.
 | Option | Beschreibung |
 | ------ | ------------ |
 | `--source` | Soll-Schema (Datei, Pflicht) |
+| `--strict` | Bei unbekannten Schlüsseln in Schemadateien mit Exit `3` abbrechen |
 | `--target` | `db:<url-or-alias>` oder `file:<current.yaml>` (Pflicht) |
 | `--dialect` | `postgresql`/`mysql`/`sqlite`/`mssql`/`oracle` (Pflicht bei Datei-Ziel) |
 | `--output` | Up-SQL-Ausgabedatei |

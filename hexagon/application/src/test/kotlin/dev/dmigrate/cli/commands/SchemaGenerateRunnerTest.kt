@@ -17,6 +17,7 @@ import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import dev.dmigrate.format.SchemaFileRead
 import java.nio.file.Path
 import java.time.Instant
 
@@ -139,7 +140,7 @@ class SchemaGenerateRunnerTest : FunSpec({
         val fileWrites = mutableListOf<WriteRecord>()
         val reportWrites = mutableListOf<ReportRecord>()
 
-        var schemaReader: (Path) -> SchemaDefinition = { defaultSchema }
+        var schemaReader: (Path) -> SchemaFileRead = { SchemaFileRead(defaultSchema) }
         var validator: (SchemaDefinition) -> ValidationResult = { ValidationResult() }
         var generator: FakeGenerator = FakeGenerator()
 

@@ -55,6 +55,7 @@ internal data class SchemaMigrateOptions(
     val lockTimeoutMs: Long?,
     val cliContext: CliContext,
     val configPath: Path?,
+    val strict: Boolean = false,
 )
 
 internal object SchemaMigrateWiring {
@@ -144,11 +145,11 @@ internal object SchemaMigrateWiring {
         )
         val runner = SchemaMigrateRunner(
             fileLoader = { op ->
-                val schema = SchemaFileResolver.codecForPath(op.path).read(op.path)
+                val read = SchemaFileResolver.codecForPath(op.path).readWithDiagnostics(op.path)
                 ResolvedSchemaOperand(
                     reference = op.path.toString(),
-                    schema = schema,
-                    validation = validator.validate(schema),
+                    schema = read.schema,
+                    validation = read.withKeyDiagnostics(validator.validate(read.schema), options.strict),
                 )
             },
             dbLoader = { op, cfgPath -> loadFromDb(op, cfgPath, validator) },

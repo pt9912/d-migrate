@@ -20,6 +20,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import dev.dmigrate.format.SchemaFileRead
 import java.nio.file.Path
 
 class SchemaGenerateRunnerErrorTest : FunSpec({
@@ -114,7 +115,7 @@ class SchemaGenerateRunnerErrorTest : FunSpec({
         val fileWrites = mutableListOf<WriteRecord>()
         val reportWrites = mutableListOf<ReportRecord>()
 
-        var schemaReader: (Path) -> SchemaDefinition = { defaultSchema }
+        var schemaReader: (Path) -> SchemaFileRead = { SchemaFileRead(defaultSchema) }
         var validator: (SchemaDefinition) -> ValidationResult =
             { ValidationResult() }
         var generator: FakeGenerator = FakeGenerator()
@@ -278,7 +279,7 @@ class SchemaGenerateRunnerErrorTest : FunSpec({
         var observedDialect: DatabaseDialect? = null
         val h = harness()
         val runner = SchemaGenerateRunner(
-            schemaReader = { defaultSchema },
+            schemaReader = { SchemaFileRead(defaultSchema) },
             validator = { ValidationResult() },
             generatorLookup = { dialect ->
                 observedDialect = dialect
@@ -302,7 +303,7 @@ class SchemaGenerateRunnerErrorTest : FunSpec({
     test("generatorLookup receives SQLITE for --target sqlite") {
         var observedDialect: DatabaseDialect? = null
         val runner = SchemaGenerateRunner(
-            schemaReader = { defaultSchema },
+            schemaReader = { SchemaFileRead(defaultSchema) },
             validator = { ValidationResult() },
             generatorLookup = { dialect ->
                 observedDialect = dialect

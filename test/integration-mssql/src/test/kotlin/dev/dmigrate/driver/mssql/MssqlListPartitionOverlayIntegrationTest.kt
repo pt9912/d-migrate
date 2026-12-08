@@ -26,6 +26,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import dev.dmigrate.format.SchemaFileRead
 import java.nio.file.Path
 
 /**
@@ -100,7 +101,7 @@ class MssqlListPartitionOverlayIntegrationTest : FunSpec({
     fun generate(overlays: List<MigrationOverlayDocument>): Pair<Int, DdlResult?> {
         var captured: DdlResult? = null
         val runner = SchemaGenerateRunner(
-            schemaReader = { schema },
+            schemaReader = { SchemaFileRead(schema) },
             validator = { ValidationResult() },
             generatorLookup = { MssqlDdlGenerator() },
             reportWriter = { _, result, _, _, _, _, _ -> captured = result },

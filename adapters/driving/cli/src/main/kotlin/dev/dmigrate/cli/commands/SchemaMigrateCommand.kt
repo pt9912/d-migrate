@@ -52,6 +52,8 @@ class SchemaMigrateCommand : CliktCommand(name = "migrate") {
     ).path()
     val reportFormat by option("--report-format", help = "Report format")
         .choice("json", "yaml").default("json")
+    val strict by option("--strict", help = "Treat unknown schema file keys as validation errors").flag()
+
     val planOnly by option("--plan-only", help = "Only render the plan / report; no SQL output").flag()
     val allowDestructive by option("--allow-destructive", help = "Permit destructive Up operations").flag()
     val allowExtensionInstall by option(
@@ -132,6 +134,7 @@ class SchemaMigrateCommand : CliktCommand(name = "migrate") {
         val exitCode = SchemaMigrateWiring.execute(
             SchemaMigrateOptions(
                 source = source,
+                strict = strict,
                 target = target,
                 dialect = dialectFlag,
                 spatialProfile = spatialProfile,

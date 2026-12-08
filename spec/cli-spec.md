@@ -397,6 +397,13 @@ d-migrate schema validate --source <path>
 | Flag | Pflicht | Typ | Beschreibung |
 |---|---|---|---|
 | `--source` | Ja | Pfad oder `-` | Schema-Datei (YAML/JSON), oder `-` für stdin (Format wird aus dem Inhalt erkannt; Details in 10.3) |
+| `--strict` | Nein | Boolean | Unbekannte Schema-Schlüssel als Validierungsfehler melden (Exit `3`) |
+
+Unbekannte Schlüssel in YAML- und JSON-Schemadateien erzeugen je eine Warnung
+`UNKNOWN_SCHEMA_KEY` mit dem Schlüsselpfad, etwa `tables.item.columns.label.max_lenght`.
+Bei `schema generate` und `schema migrate` steht die Warnung auch im Report.
+`schema migrate` prüft beide Dateioperanden und benennt Quelle oder Ziel.
+`--strict` stuft diese Warnungen zu Validierungsfehlern hoch.
 
 Exit: `0` bei Erfolg, `3` bei Validierungsfehlern.
 
@@ -419,6 +426,7 @@ Hinweis-/Kommentarblöcke tragen kein `GO`.
 | Flag | Pflicht | Typ | Beschreibung |
 |---|---|---|---|
 | `--source` | Ja | Pfad | Schema-Datei (YAML/JSON) |
+| `--strict` | Nein | Boolean | Unbekannte Schema-Schlüssel als Validierungsfehler melden (Exit `3`) |
 | `--target` | Ja | Dialekt | Zieldatenbank (`postgresql`, `mysql`, `sqlite`, `mssql`) |
 | `--output` | Nein | Pfad | Ausgabedatei (Default: stdout) |
 | `--generate-rollback` | Nein | Boolean | Zusätzlich Rollback-DDL generieren |
@@ -1036,6 +1044,7 @@ d-migrate schema migrate --source <desired> --target <current> \
 | Flag | Pflicht | Typ | Beschreibung |
 |---|---|---|---|
 | `--source` | Ja | Operand | Soll-Schema (Datei) |
+| `--strict` | Nein | Boolean | Unbekannte Schema-Schlüssel als Validierungsfehler melden (Exit `3`) |
 | `--target` | Ja | Operand | Ist-Zustand: `db:<url-or-alias>` oder `file:<current.yaml>` |
 | `--dialect` | Bedingt | Dialekt | Pflicht bei Datei-zu-Datei-Modus; aus Connection ableitbar bei DB-Target |
 | `--output` | Nein | Pfad | Up-SQL-Ausgabe; ohne Flag bei renderbarem Dry-Run nach `stdout` |

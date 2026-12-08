@@ -4,6 +4,7 @@ import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.core.UsageError
+import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
 import dev.dmigrate.cli.CliContext
@@ -21,6 +22,8 @@ class SchemaValidateCommand : CliktCommand(name = "validate") {
     val source by option("--source", help = "Path to schema file (YAML/JSON), or '-' for stdin")
         .required()
 
+    val strict by option("--strict", help = "Treat unknown schema file keys as validation errors").flag()
+
     override fun run() {
         if (source != "-") {
             val path = Path.of(source)
@@ -31,6 +34,7 @@ class SchemaValidateCommand : CliktCommand(name = "validate") {
         val exitCode = SchemaValidateWiring.execute(
             SchemaValidateOptions(
                 source = source,
+                strict = strict,
                 cliContext = root?.cliContext() ?: CliContext(),
             )
         )
