@@ -54,7 +54,7 @@ hinweg gemeinsam ist.
 ## Was kann ich heute laufen lassen?
 
 d-migrate ist ein produktiv nutzbares Werkzeug in Version
-**1.16.1** (stabil, [veröffentlicht 2026-11-27](https://github.com/pt9912/d-migrate/releases/tag/v1.16.1)).
+**1.17.0** (stabil, [veröffentlicht 2026-12-08](https://github.com/pt9912/d-migrate/releases/tag/v1.17.0)).
 
 Die aktuellen Fähigkeiten:
 
@@ -175,8 +175,12 @@ Rezepte.
 Die vollständige Release-History steht in
 [`CHANGELOG.md`](CHANGELOG.md).
 
-- **Aktuelles Stable** · **1.16.1** (2026-11-27) — das, was `:latest`,
-  Homebrew und ein `docker pull` ohne Tag liefern. **Natives Image: Die
+- **Aktuelles Stable** · **1.17.0** (2026-12-08) — das, was `:latest`,
+  Homebrew und ein `docker pull` ohne Tag liefern. Die Schema-Befehle melden
+  unbekannte Schlüssel und unterstützen `--strict`. PostgreSQL-Migrationen erhalten
+  Referenzaktionen, und Oracle-Generate meldet nicht darstellbare CHECK-Vergleiche
+  auf LOB-Spalten.
+  1.16.1 (2026-11-27) — **Natives Image: Die
   MCP-Pagination funktioniert (Issue #88).** Der Server lehnte die Cursor ab, die
   er selbst ausgegeben hatte: Listen endeten nach der ersten Seite,
   `resources/list` fiel bei mehr als 50 Ressourcen aus, und große Artefakte waren
