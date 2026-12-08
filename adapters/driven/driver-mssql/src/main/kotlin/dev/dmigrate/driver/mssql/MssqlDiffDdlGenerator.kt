@@ -5,6 +5,7 @@ import dev.dmigrate.core.diff.migration.DiffResult
 import dev.dmigrate.core.diff.migration.Reversibility
 import dev.dmigrate.driver.DatabaseDialect
 import dev.dmigrate.driver.DdlGenerationOptions
+import dev.dmigrate.driver.EqualityIndexPortability
 import dev.dmigrate.driver.migration.DiffDdlGenerator
 import dev.dmigrate.driver.migration.MigrationBlockedReason
 import dev.dmigrate.driver.migration.MigrationDdlResult
@@ -45,6 +46,7 @@ class MssqlDiffDdlGenerator : DiffDdlGenerator {
         options: DdlGenerationOptions,
         direction: MssqlRenderDirection,
     ): MigrationDdlResult {
+        EqualityIndexPortability.refuseMigration(diff, direction == MssqlRenderDirection.DOWN)?.let { return it }
         val ctx = MssqlDiffRenderContext(
             direction = direction,
             sql = sql,

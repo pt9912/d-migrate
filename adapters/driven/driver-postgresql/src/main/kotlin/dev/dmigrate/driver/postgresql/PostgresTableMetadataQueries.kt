@@ -307,32 +307,54 @@ internal object PostgresTableMetadataQueries {
                    ) FILTER (WHERE k.n <= ix.indnkeyatts) AS directions,
                    ix.indisunique AS is_unique,
                    am.amname AS index_type,
-                   pg_get_expr(ix.indpred, ix.indrelid) AS predicate
+                   pg_get_expr(ix.indpred, ix.indrelid) AS predicate,
+                   c.contype::text AS constraint_type,
+                   CASE WHEN am.amname = 'hash' AND ix.indnkeyatts = 1 AND ix.indnatts = 1
+                         AND ix.indisvalid AND NOT ix.indisunique
+                         AND ix.indclass[0] = (
+                             SELECT opc.oid FROM pg_opclass opc
+                             WHERE opc.opcmethod = am.oid AND opc.opcname = 'jsonb_ops'
+                               AND opc.opcnamespace = 'pg_catalog'::regnamespace
+                         )
+                         AND (c.oid IS NULL OR (NOT c.condeferrable AND
+                             c.conexclop[1] = 'pg_catalog.=(jsonb,jsonb)'::regoperator))
+                     THEN pg_get_expr(ix.indexprs, ix.indrelid)
+                   END AS equality_key
             FROM pg_index ix
             JOIN pg_class t ON t.oid = ix.indrelid
             JOIN pg_class i ON i.oid = ix.indexrelid
             JOIN pg_namespace n ON n.oid = t.relnamespace
             JOIN pg_am am ON am.oid = i.relam
+            LEFT JOIN pg_constraint c ON c.conindid = ix.indexrelid AND c.contype IN ('u', 'x')
             CROSS JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY AS k(attnum, n)
             LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum AND k.attnum <> 0
             WHERE n.nspname = ? AND t.relname = ?
               AND NOT ix.indisprimary
-              AND NOT EXISTS (
-                  SELECT 1 FROM pg_constraint c
-                  WHERE c.conindid = ix.indexrelid
-                    AND c.contype IN ('u', 'x')
-              )
-            GROUP BY i.relname, ix.indisunique, am.amname, ix.indpred, ix.indrelid, ix.indnkeyatts
+              AND (c.oid IS NULL OR (c.contype = 'x' AND am.amname = 'hash'))
+            GROUP BY i.relname, ix.indisunique, am.oid, am.amname, ix.indpred, ix.indrelid, ix.indnkeyatts,
+                     ix.indnatts, ix.indisvalid, ix.indclass, ix.indexprs, c.oid, c.contype, c.condeferrable, c.conexclop
             ORDER BY i.relname
             """.trimIndent(), schemaName, table,
-        ).map { row ->
+        ).mapNotNull { row ->
+            val predicate = row["predicate"] as? String
+            val constraint = row["constraint_type"] as? String
+            val equalityColumns = PostgresEqualityIndexReader.columns(row["equality_key"] as? String, predicate)
+            if (equalityColumns != null) {
+                return@mapNotNull IndexProjection(
+                    name = row["index_name"] as String,
+                    columns = equalityColumns,
+                    isUnique = constraint == "x",
+                    type = "equality",
+                )
+            }
+            if (constraint != null) return@mapNotNull null
             IndexProjection(
                 name = row["index_name"] as String,
                 columns = parseArrayColumn(row["columns"]),
                 isUnique = row["is_unique"] as Boolean,
                 type = row["index_type"] as? String,
                 directions = parseDirectionArrayColumn(row["directions"]),
-                where = row["predicate"] as? String,
+                where = predicate,
                 includeColumns = parseArrayColumn(row["include_columns"]),
                 expressionPositions = parseArrayColumn(row["expression_flags"])
                     .withIndex().filter { it.value == "y" }.map { it.index }.toSet(),

@@ -1,5 +1,10 @@
 package dev.dmigrate.core.diff.migration.overlay
 
+import dev.dmigrate.core.diff.migration.DiffObjectRef
+import dev.dmigrate.core.diff.migration.DiffObjectType
+import dev.dmigrate.core.diff.migration.DiffOperation
+import dev.dmigrate.core.diff.migration.Reversibility
+import dev.dmigrate.core.model.NeutralType
 import dev.dmigrate.core.util.sha256Hex
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -7,6 +12,33 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 
 class MigrationOverlayContractTest : FunSpec({
+
+    test("a declared text conversion must be reviewed and records a manual down migration") {
+        val entry = TypeConversionOverlayEntry(
+            id = "convert-email", table = "users", column = "email",
+            conversion = TypeConversion.TEXT_TO_JSON_STRING, reviewedByUser = true,
+        )
+        val overlay = unsignedUsingOverlay(
+            overlayKind = MigrationOverlayKinds.TYPE_CONVERSION, entries = listOf(entry),
+        ).withComputedHash()
+        MigrationOverlayValidator.validate(overlay, validationContext(), "conversion.json").hasBlockers shouldBe false
+        val unreviewed = overlay.copy(entries = listOf(entry.copy(reviewedByUser = false))).withComputedHash()
+        MigrationOverlayValidator.validate(unreviewed, validationContext(), "conversion.json").diagnostics
+            .map { it.code }.shouldContain(MigrationOverlayDiagnostics.USER_REVIEW_REQUIRED)
+
+        val operation = DiffOperation.AlterColumnType(
+            id = "convert-email", objectRef = DiffObjectRef(DiffObjectType.COLUMN, listOf("users", "email")),
+            before = NeutralType.Text(256), after = NeutralType.Json,
+        )
+        val unrelated = operation.copy(id = "convert-name", objectRef = DiffObjectRef(DiffObjectType.COLUMN, listOf("users", "name")))
+        val operations = listOf(operation, unrelated)
+        val classified = markManualTypeConversionRollback(operations, listOf(MigrationOverlayDocument("conversion.json", overlay)))
+        classified shouldBe listOf(
+            operation.copy(reversibility = Reversibility.MANUAL_REQUIRED, risks = operation.risks.copy(down = null)),
+            unrelated,
+        )
+        markManualTypeConversionRollback(operations, emptyList()) shouldBe operations
+    }
 
     test("canonical overlay JSON is stable and overlayHash is outside the signed payload") {
         val overlay = unsignedUsingOverlay()

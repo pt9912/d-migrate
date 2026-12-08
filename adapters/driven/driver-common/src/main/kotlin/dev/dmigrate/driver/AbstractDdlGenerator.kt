@@ -14,10 +14,12 @@ abstract class AbstractDdlGenerator(
         // fuehrt, wird hier herausgenommen — vor jedem Renderer und einmal fuer
         // alle fuenf Dialekte (siehe ForeignFunctionDefaultFilter).
         val filtered = ForeignFunctionDefaultFilter.apply(rawSchema, dialect)
-        val schema = filtered.schema
+        val equalityNotes = mutableListOf<TransformationNote>()
+        val schema = EqualityIndexPortability.filterForGeneration(filtered.schema, dialect, equalityNotes)
         val statements = mutableListOf<DdlStatement>()
         val skipped = mutableListOf<SkippedObject>()
         skipped += filtered.skipped
+        skipped += equalityNotes.map { SkippedObject.from(it, "index") }
         tagNewSkips(skipped, 0, DdlPhase.PRE_DATA)
         val blockedTables = mutableSetOf<String>()
 
@@ -86,6 +88,7 @@ abstract class AbstractDdlGenerator(
 
         val globalNotes = mutableListOf<TransformationNote>()
         globalNotes += filtered.notes
+        globalNotes += equalityNotes
         val (preDataViews, postDataViews, viewDiagNotes) = classifyViewsByPhase(
             sortedViews.sorted, schema.functions.keys,
         )

@@ -4,6 +4,7 @@ import dev.dmigrate.core.diff.ConstraintDiffContract
 import dev.dmigrate.core.diff.CrossTableCheckHeuristic
 import dev.dmigrate.core.diff.SchemaDiff
 import dev.dmigrate.core.diff.migration.overlay.MigrationOverlayDocument
+import dev.dmigrate.core.diff.migration.overlay.markManualTypeConversionRollback
 import dev.dmigrate.core.model.ConstraintType
 import dev.dmigrate.core.model.ColumnGeneration
 import dev.dmigrate.core.model.IndexDefinition
@@ -168,7 +169,8 @@ open class DiffPlanner {
             schemaDiff, current, desired, blockedTables, migrationOverlays, capabilities, triggerPlanningContext,
         )
         diagnostics += mapperResult.diagnostics
-        val splitOps = splitReplaceViewsForColumnConflicts(mapperResult.operations)
+        val classified = markManualTypeConversionRollback(mapperResult.operations, migrationOverlays)
+        val splitOps = splitReplaceViewsForColumnConflicts(classified)
         val opsWithFkDeps = DependencyAnalyzer.attach(splitOps)
         // E.1 Slice D.1: second-phase analyzer for routine / view /
         // trigger / sequence cross-edges plus unsafe-routine-pair

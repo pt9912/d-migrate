@@ -567,6 +567,19 @@ class CodeLedgerValidationTest : FunSpec({
         extractPathTypes(content, code).toSet() shouldBe setOf("production", "test")
     }
 
+    test("1.18.0 error ledger records unsupported exact equality indexes") {
+        val content = readLedger("error-code-ledger-1.18.0.yaml")
+        val code = "E057"
+        content shouldContain "version: \"1.18.0\""
+        extractCodes(content).count { it == code } shouldBe 1
+        extractField(content, code, "status") shouldBe "active"
+        val testPath = requireNotNull(extractField(content, code, "test_path"))
+        File(repoRoot, testPath).readText() shouldContain "EQUALITY_INDEX_UNSUPPORTED"
+        val evidence = extractEvidenceSources(content, code)
+        evidence.shouldNotBeEmpty()
+        evidence.all { File(repoRoot, it).isFile } shouldBe true
+    }
+
     // ─── 1.1.0 Warning Ledger Validation ────────────────────────
 
     test("1.1.0 warning ledger exists with version 1.1.0") {

@@ -5,6 +5,7 @@ import dev.dmigrate.core.model.ColumnDefinition
 import dev.dmigrate.core.model.ColumnGeneration
 import dev.dmigrate.core.model.ConstraintType
 import dev.dmigrate.core.model.IndexDefinition
+import dev.dmigrate.core.model.IndexType
 import dev.dmigrate.core.model.NeutralType
 import dev.dmigrate.core.model.TableDefinition
 import dev.dmigrate.core.model.inOrdinalOrder
@@ -34,6 +35,8 @@ internal object PostgresDiffTableOps {
             ctx.emit(op, "DROP TABLE ${ctx.sql.quote(tableName)};")
             return
         }
+        val indexes = op.table.indices + op.table.partitioning?.partitions.orEmpty().flatMap { it.indices }
+        if (indexes.any { !PostgresEqualityIndex.guard(op, ctx, it, op.table) }) return
         if (op.table.hasGeometryColumns() &&
             !ctx.requireExtension(op, POSTGIS_EXTENSION, "geometry columns on table `$tableName`")
         ) {
@@ -113,7 +116,8 @@ internal object PostgresDiffTableOps {
         index: IndexDefinition,
         hints: DialectExecutionHints = PostgresDiffRenderContext.POSTGRES_TRANSACTIONAL_DDL_HINTS,
     ) {
-        val concurrently = ctx.options.postgresContext?.concurrentIndexes == true
+        val concurrently = ctx.options.postgresContext?.concurrentIndexes == true &&
+            !(index.type == IndexType.EQUALITY && index.unique)
         val sql = ctx.sql.createIndexSql(table, index, concurrently)
         if (sql == null) {
             ctx.markRendered(op)
@@ -123,6 +127,10 @@ internal object PostgresDiffTableOps {
                 message = "FULLTEXT index '${ctx.sql.effectiveIndexName(table, index)}' has no backing " +
                     "tsvector column; nothing is created for it.",
             )
+            return
+        }
+        if (index.type == IndexType.EQUALITY && index.unique) {
+            ctx.emit(op, sql)
             return
         }
         if (!concurrently) {
@@ -213,18 +221,14 @@ internal object PostgresDiffTableOps {
         // und nichts, was eine `TYPE`-Anweisung zu tun haette.
         val typeUnchanged = typeSql == declaredTypeSql(sourceType, ctx)
         if (PostgresEnumCheckUpName.blocks(op, ctx, table, column, sourceType)) return
-        val usingClause = if (typeUnchanged) {
-            ""
+        val using = if (typeUnchanged || ctx.sql.isSafeImplicitCast(op.before, op.after)) {
+            null
         } else {
-            val expression = if (ctx.sql.isSafeImplicitCast(op.before, op.after)) {
-                null
-            } else {
-                PostgresUsingOverlayResolver.resolve(op, ctx) ?: return
-            }
-            expression?.let { " USING $it" }.orEmpty()
+            PostgresUsingOverlayResolver.resolve(op, ctx) ?: return
         }
-        val typeStatement = "ALTER TABLE ${ctx.sql.quote(table)} ALTER COLUMN ${ctx.sql.quote(column)} " +
-            "TYPE $typeSql$usingClause;"
+        val alterColumn = "ALTER TABLE ${ctx.sql.quote(table)} ALTER COLUMN ${ctx.sql.quote(column)}"
+        val usingClause = using?.let { " USING ${it.sql}" }.orEmpty()
+        val typeStatement = "$alterColumn TYPE $typeSql$usingClause;"
         // Der Rueckweg stellt den Wertevorrat her, den der Up geaendert hat — sein
         // CHECK-Namenswissen steht nicht im Soll-Schema, sondern in der Ist-Seite.
         if (ctx.direction == PostgresRenderDirection.DOWN &&
@@ -238,9 +242,11 @@ internal object PostgresDiffTableOps {
         // von denen der Vergleich keine mehr eindeutig zuordnen kann.
         dropExistingEnumValueCheck(op, ctx, table, column, sourceType)
         val newValues = EnumValueCheck.inlineValues(targetType)
+        if (using?.dropDefault == true) ctx.emit(op, "$alterColumn DROP DEFAULT;")
         if (!typeUnchanged || newValues == null) {
             ctx.emit(op, typeStatement)
         }
+        using?.restoreDefaultSql?.let { ctx.emit(op, "$alterColumn SET DEFAULT $it;") }
         newValues?.let { values ->
             ctx.emit(
                 op,

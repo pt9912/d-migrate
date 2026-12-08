@@ -913,6 +913,37 @@ Die Option gilt für den ganzen Lauf und für beide Richtungen — auch das
 Zurücknehmen benutzt dann `DROP INDEX CONCURRENTLY`. Sie beschreibt, **wie**
 migriert wird, nicht das Schema; im Schema steht dazu nichts.
 
+#### PostgreSQL-Text als JSON-String übernehmen
+
+Ändern Sie die Spalte im Soll-Schema von `text` oder `text` mit `max_length`
+zu `json`. Planen Sie den Übergang zuerst. d-migrate nennt dabei die
+Fingerabdrücke für das erforderliche Overlay.
+
+```bash
+d-migrate schema migrate --source desired.yaml --target db:staging \
+    --plan-only --report plan.json
+```
+
+Wählen Sie für die Spalte die Konvertierung `text-to-json-string` in einem
+[`type-conversion`-Overlay](migrations-leitfaden.md#postgresql-text-als-json-string-übernehmen)
+und prüfen Sie den Plan erneut mit `--migration-overlay conversion.json`.
+Bei der Ausführung verwenden Sie dieselbe Datei und dasselbe Schemapaar.
+Der Text `null` wird zum JSON-String `"null"`, SQL-`NULL` bleibt SQL-`NULL`.
+Der Rückweg nach einem erfolgreichen Commit erfordert einen manuellen
+Schritt. Prüfen Sie dafür den JSON-Typ aller Werte und die alte Längengrenze.
+
+#### Lange Werte je Mandant eindeutig machen
+
+Deklarieren Sie im Soll-Schema unter `indices` einen Index mit
+`type: equality` und `columns: [tenant_id, value]`. Setzen Sie `unique: true`,
+wenn jeder Wert innerhalb eines Mandanten nur einmal vorkommen darf.
+PostgreSQL 16 und neuer prüfen den vollständigen Schlüssel über einen
+Exclusion-Constraint. Verschiedene Werte mit demselben Hash und Zeilen mit
+SQL-`NULL` bleiben zulässig. Verwenden Sie für die Installation der
+eindeutigen Variante einen Lauf ohne `--pg-concurrent-indexes`. Der
+[Migrationsleitfaden](migrations-leitfaden.md#lange-werte-je-mandant-eindeutig-machen)
+zeigt die Gleichheitsabfrage, die den Index nutzen kann.
+
 ### 3.6 Daten sichern (Export)
 
 **Ziel:** Tabelleninhalte aus einer Datenbank in eine Datei schreiben (JSON,
@@ -4240,15 +4271,18 @@ Spalten-Fremdschlüssel über `references`:
 | ---- | ------------ |
 | `name` | Indexname |
 | `columns` | Liste aus Spaltennamen **oder** `{ name, direction: asc\|desc, prefix_length: n }` |
-| `type` | `btree` (Default), `hash`, `gin`, `gist`, `brin`, `spgist`, `spatial`, `fulltext`, `bitmap` |
+| `type` | `btree` (Default), `hash`, `gin`, `gist`, `brin`, `spgist`, `spatial`, `fulltext`, `bitmap`, `equality` |
 | `columns[].expression` | SQL-Ausdruck statt eines Spaltennamens; schließt `name` aus, `prefix_length` gilt nicht |
-| `unique` | `true` für Unique-Index (kein `UNIQUE`-Constraint; SQLite liest ihn als Index zurück) |
+| `unique` | `true` für einen eindeutigen Index. SQLite liest ihn als Index zurück. PostgreSQL setzt `type: equality` mit `unique: true` über einen Exclusion-Constraint durch |
 | `where` | Prädikat für Partial-Index (Raw-SQL) |
 | `include_columns` | Nicht-Schlüsselspalten eines abdeckenden Index (`INCLUDE`) |
 | `clustered` | `true`, wenn dieser Index die Ablage der Tabelle bildet |
 | `text_search_config` | Text-Search-Konfiguration eines Volltext-Index (z. B. `english`) |
 | `full_text_vector_column` | PostgreSQL: vorberechnete `tsvector`-Spalte des Volltext-Index |
 | `full_text_access_method` | PostgreSQL: `gin` oder `gist` |
+
+Ein [Gleichheitsindex](#lange-werte-je-mandant-eindeutig-machen) führt zwei
+unterschiedliche Spalten in `columns` und ist ab PostgreSQL 16 verfügbar.
 
 **Volltext bei SQL Server richtet `schema migrate` ein — aber außerhalb seiner
 Transaktion.** Der Server verbietet Volltext-DDL innerhalb einer Transaktion,

@@ -158,7 +158,13 @@ private const val MAX_SLUG_LENGTH = 30
  * they cannot diverge (the FULLTEXT guard was previously hand-copied across ~6 sites).
  */
 fun IndexDefinition.isSpatialGeometryIndex(columnType: (String) -> NeutralType?): Boolean =
-    type != IndexType.FULLTEXT && columnNames.any { columnType(it) is NeutralType.Geometry }
+    type != IndexType.FULLTEXT && type != IndexType.EQUALITY && columnNames.any { columnType(it) is NeutralType.Geometry }
+
+fun IndexDefinition.hasPlainEqualityKey(): Boolean =
+    columns.size == 2 && columnNames.distinct().size == 2 &&
+        columns.all { it.direction == null && it.prefixLength == null } &&
+        where == null && includeColumns.isEmpty() && !clustered &&
+        textSearchConfig == null && fullTextVectorColumn == null && fullTextAccessMethod == null
 
 enum class IndexType {
     BTREE, HASH, GIN, GIST, BRIN,
@@ -208,5 +214,8 @@ enum class IndexType {
      * Text-Search-Konfiguration über [IndexDefinition.textSearchConfig]; der
      * `tsvector`-Spaltentyp selbst bleibt parameterloser [NeutralType.FullText] (ADR 0015).
      */
-    FULLTEXT
+    FULLTEXT,
+
+    /** Equality over the complete key, with optional exact uniqueness. The dialect chooses storage. */
+    EQUALITY,
 }

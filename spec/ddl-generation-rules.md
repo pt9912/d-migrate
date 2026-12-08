@@ -547,11 +547,18 @@ wenn er keinen Wert verlieren kann:
 | `integer` | `biginteger` | — |
 | `decimal(p, s)` | `decimal(p', s')` | `s' ≥ s` und `p' − s' ≥ p − s`: weder Nach- noch Vorkommastellen werden weniger |
 
-Jeder andere Typwechsel braucht ein Overlay `using-expression`. Fehlt es, blockiert der Plan mit
+Jeder andere Typwechsel braucht eine deklarierte Konvertierung (`type-conversion`)
+oder ein Overlay `using-expression`. Fehlt beides, blockiert der Plan mit
 `PG_USING_OVERLAY_MISSING` (Exit 8). Das gilt auch für eine Verengung, etwa `decimal(12,4)` →
 `decimal(12,2)`, denn sie kann runden oder überlaufen. Der Rückweg einer Erweiterung ist eine
 Verengung. Er wird wie der Hinweg ohne `USING` gerendert und scheitert erst zur Laufzeit, wenn
 ein inzwischen geschriebener Wert nicht mehr passt.
+
+Die deklarierte Konvertierung `text-to-json-string` rendert für `text` oder
+`text(max_length)` nach `json` ein `USING pg_catalog.to_jsonb(<Spalte>)`.
+SQL-`NULL` bleibt SQL-`NULL`. Der Rückweg wird als manueller Schritt
+ausgewiesen. Er setzt voraus, dass jeder JSON-Wert ein String ist und der
+dekodierte Text in den ursprünglichen Spaltentyp passt.
 
 #### DROP COLUMN
 
@@ -1268,6 +1275,22 @@ gegen einen eindeutigen Index in der Datenbank (und umgekehrt) ist eine Änderun
 Die Reader der anderen Dialekte sind davon nicht berührt; sie lesen weiter einen
 eindeutigen Index ohne Prädikat und ohne Ausdruck als `unique` an der Spalte
 bzw. als Constraint.
+
+#### Exakte Gleichheit über lange Werte
+
+PostgreSQL ab Version 16 legt für `type: equality` einen Hash-Index über
+`JSON_ARRAY(bereich, wert NULL ON NULL RETURNING jsonb)` an. Bei
+`unique: true` erzeugt es an seiner Stelle einen `EXCLUDE USING hash`-Constraint
+mit JSONB-Gleichheit. Beide Formen indizieren nur Zeilen mit zwei SQL-seitig
+vorhandenen Schlüsselteilen. Der Hash-Treffer wird über den vollständigen
+JSONB-Schlüssel geprüft. Die Exclusion-Regel schützt auch bei gleichzeitig
+geschriebenen Duplikaten. Reverse erkennt beide Katalogformen und gibt
+`type: equality` mit der jeweiligen Eindeutigkeit zurück.
+
+Generate meldet `E057`, wenn das Ziel die Gleichheitsregel nicht bereitstellen
+kann. Migrate blockiert in diesem Fall mit `EQUALITY_INDEX_UNSUPPORTED`.
+Die eindeutige Form wird transaktional als Constraint hinzugefügt und
+unterstützt keine nebenläufige Installation per `CONCURRENTLY`.
 
 ### 5.4 Partial-Index
 

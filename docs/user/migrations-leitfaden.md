@@ -121,6 +121,62 @@ dem Datenimport anlegen, post-data **danach**, damit Trigger/Routinen nicht
 während des Imports feuern. Phasenzuordnung normativ:
 [`spec/ddl-generation-rules.md`](../../spec/ddl-generation-rules.md).
 
+### PostgreSQL-Text als JSON-String übernehmen
+
+Ändern Sie die Spalte im Soll-Schema von `text` (auch mit `max_length`) zu
+`json`. Planen Sie die Migration zunächst ohne Overlay. Die Meldung
+`PG_USING_OVERLAY_MISSING` nennt die Fingerabdrücke für den Ist- und Soll-Stand.
+Übernehmen Sie diese in die Overlay-Datei.
+
+```json
+{
+  "formatVersion": "migration-overlay.v1",
+  "overlayKind": "type-conversion",
+  "dialect": "postgresql",
+  "sourceFingerprint": "<Ist-Fingerabdruck>",
+  "targetFingerprint": "<Soll-Fingerabdruck>",
+  "createdAt": "2026-12-08T10:00:00Z",
+  "createdByVersion": "handgeschrieben",
+  "entries": [
+    {
+      "kind": "type-conversion",
+      "id": "attribute-value",
+      "table": "attributes",
+      "column": "value",
+      "conversion": "text-to-json-string",
+      "reviewedByUser": true
+    }
+  ]
+}
+```
+
+Wiederholen Sie die Planung mit `--migration-overlay conversion.json`.
+Tragen Sie die in `OVERLAY_HASH_MISSING` genannte Prüfsumme als
+`overlayHash` in die Datei ein. Prüfen Sie den Plan erneut und verwenden
+Sie für die Ausführung dieselbe Datei zum selben Schemapaar.
+
+Leere Strings, Anführungszeichen, Backslashes und Unicode bleiben
+erhalten. Der Text `null` ergibt den JSON-String `"null"`, SQL-`NULL` bleibt
+SQL-`NULL`. Ein Rückweg ist ein manueller Schritt, weil nach der Migration
+auch JSON-Objekte, Zahlen oder Strings jenseits der alten Längengrenze
+geschrieben werden können.
+
+### Lange Werte je Mandant eindeutig machen
+
+Verwenden Sie im Soll-Schema einen [Gleichheitsindex](../../spec/schema-reference.md#gleichheitsindex)
+mit `columns: [tenant_id, value]`. `unique: true` erzwingt die exakte
+Eindeutigkeit. PostgreSQL ab Version 16 kann beide Varianten anlegen.
+Damit eine PostgreSQL-Abfrage den Index nutzen kann, verwenden Sie den
+erzeugten Schlüsselausdruck und das Prädikat. Dieses Beispiel sucht für
+den numerischen Mandanten `42` einen JSON-String.
+
+```sql
+SELECT * FROM attributes
+WHERE tenant_id IS NOT NULL AND value IS NOT NULL
+  AND JSON_ARRAY(tenant_id, value NULL ON NULL RETURNING jsonb) =
+      JSON_ARRAY(42, '"active"'::jsonb NULL ON NULL RETURNING jsonb);
+```
+
 ---
 
 ## 5. Daten-Migration

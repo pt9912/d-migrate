@@ -2,6 +2,8 @@ package dev.dmigrate.core.diff.migration
 
 import dev.dmigrate.core.model.ConstraintType
 import dev.dmigrate.core.model.DefaultValue
+import dev.dmigrate.core.model.IndexType
+import dev.dmigrate.core.model.NeutralType
 
 /**
  * Computes [DiffOperation.dependencies] edges between operations
@@ -99,6 +101,10 @@ internal object DependencyAnalyzer {
                 dropViewsByRefTable.getOrPut(tableName) { mutableListOf() } += op
             }
         }
+        val equalityDependencies = equalityIndexDependencies(ops)
+        val textToJsonChanges = ops.filterIsInstance<DiffOperation.AlterColumnType>()
+            .filter { it.before is NeutralType.Text && it.after == NeutralType.Json }
+            .associate { it.objectRef to it.id }
         return ops.map { op ->
             val computed = computeDeps(
                 op,
@@ -108,8 +114,36 @@ internal object DependencyAnalyzer {
                 dropConstraintsByRefTable,
                 dropViewsByRefTable,
             )
-            val deps = op.dependencies + computed
+            val typeDependency = if (op is DiffOperation.AlterColumnDefault) textToJsonChanges[op.objectRef] else null
+            val deps = op.dependencies + computed + equalityDependencies[op.id].orEmpty() + setOfNotNull(typeDependency)
             op.withDependencies(deps)
+        }
+    }
+
+    /**
+     * PostgreSQL rewrites an existing B-tree during ALTER TYPE. A long value
+     * can fit the old text key but exceed the B-tree limit as JSON. Drop
+     * obsolete keys before changing the column and install equality after.
+     */
+    private fun equalityIndexDependencies(ops: List<DiffOperation>): Map<String, Set<String>> {
+        val adds = ops.filterIsInstance<DiffOperation.AddIndex>().filter { it.index.type == IndexType.EQUALITY }
+        if (adds.isEmpty()) return emptyMap()
+        val typeChanges = ops.filterIsInstance<DiffOperation.AlterColumnType>().groupBy { it.objectRef.rootName }
+        val drops = ops.filterIsInstance<DiffOperation.DropIndex>().groupBy { it.objectRef.rootName }
+        val uniqueDrops = ops.filterIsInstance<DiffOperation.DropConstraint>()
+            .filter { it.constraint.type == ConstraintType.UNIQUE }.groupBy { it.objectRef.rootName }
+        return buildMap<String, MutableSet<String>> {
+            for (add in adds) {
+                val table = add.objectRef.rootName
+                val changes = typeChanges[table].orEmpty().filter { it.objectRef.path[1] in add.index.columnNames }
+                for (change in changes) {
+                    getOrPut(add.id) { mutableSetOf() }.add(change.id)
+                    val column = change.objectRef.path[1]
+                    val beforeType = getOrPut(change.id) { mutableSetOf() }
+                    drops[table].orEmpty().filter { column in it.index.columnNames }.mapTo(beforeType) { it.id }
+                    uniqueDrops[table].orEmpty().filter { column in it.constraint.columns.orEmpty() }.mapTo(beforeType) { it.id }
+                }
+            }
         }
     }
 

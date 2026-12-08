@@ -12,6 +12,7 @@ import dev.dmigrate.core.model.ConstraintType
 import dev.dmigrate.core.model.ColumnDefinition
 import dev.dmigrate.core.model.IndexDefinition
 import dev.dmigrate.core.model.IndexType
+import dev.dmigrate.core.model.TableDefinition
 import dev.dmigrate.core.model.NeutralType
 import dev.dmigrate.core.model.isSpatialGeometryIndex
 import dev.dmigrate.core.model.SchemaDefinition
@@ -354,8 +355,12 @@ internal class PostgresDiffRenderContext(
 
     /** Columns of [table] on the side this render direction reads (UP=desired, DOWN=current). */
     private fun columnsFor(table: String): Map<String, ColumnDefinition> {
+        return targetTable(table)?.columns.orEmpty()
+    }
+
+    fun targetTable(table: String): TableDefinition? {
         val schema = if (direction == PostgresRenderDirection.UP) desiredSchema else currentSchema
-        return schema?.tables?.get(table)?.columns.orEmpty()
+        return schema?.tables?.get(table)
     }
 
     fun indexTouchesGeometry(table: String, index: IndexDefinition): Boolean {

@@ -5,16 +5,26 @@ import dev.dmigrate.core.diff.migration.DiffOperation
 import dev.dmigrate.core.diff.migration.overlay.MigrationOverlayConversionReversibility
 import dev.dmigrate.core.diff.migration.overlay.MigrationOverlayDiagnostics
 import dev.dmigrate.core.diff.migration.overlay.MigrationOverlayDocument
+import dev.dmigrate.core.diff.migration.overlay.MigrationOverlayEntry
 import dev.dmigrate.core.diff.migration.overlay.MigrationOverlayKinds
 import dev.dmigrate.core.diff.migration.overlay.MigrationOverlayValidator
 import dev.dmigrate.core.diff.migration.overlay.MigrationOverlayValidationContext
 import dev.dmigrate.core.diff.migration.overlay.OverlayText
+import dev.dmigrate.core.diff.migration.overlay.TypeConversion
+import dev.dmigrate.core.diff.migration.overlay.TypeConversionOverlayEntry
 import dev.dmigrate.core.diff.migration.overlay.UsingExpressionOverlayEntry
+import dev.dmigrate.core.model.NeutralType
 import dev.dmigrate.driver.migration.MigrationBlockedReason
+
+internal data class PostgresUsingExpression(
+    val sql: String,
+    val dropDefault: Boolean = false,
+    val restoreDefaultSql: String? = null,
+)
 
 internal object PostgresUsingOverlayResolver {
 
-    fun resolve(op: DiffOperation.AlterColumnType, ctx: PostgresDiffRenderContext): String? {
+    fun resolve(op: DiffOperation.AlterColumnType, ctx: PostgresDiffRenderContext): PostgresUsingExpression? {
         val (table, column) = op.objectRef.path[0] to op.objectRef.path[1]
         val sourceType = ctx.sql.toSql(op.before)
         val targetType = ctx.sql.toSql(op.after)
@@ -27,7 +37,7 @@ internal object PostgresUsingOverlayResolver {
                 reason = MigrationBlockedReason.MANUAL_ACTION_REQUIRED,
                 code = "PG_USING_OVERLAY_MISSING",
                 message = "AlterColumnType ${op.objectRef.displayName} from $sourceType to $targetType requires " +
-                    "a valid using-expression migration overlay.",
+                    "a valid type-conversion or using-expression migration overlay." + conversionHint(op, ctx),
             )
         }
         if (candidates.size > 1) {
@@ -36,18 +46,32 @@ internal object PostgresUsingOverlayResolver {
                 ctx = ctx,
                 reason = MigrationBlockedReason.MANUAL_ACTION_REQUIRED,
                 code = "PG_USING_OVERLAY_AMBIGUOUS",
-                message = "Multiple using-expression overlays match ${op.objectRef.displayName}; provide exactly one.",
+                message = "Multiple conversion overlays match ${op.objectRef.displayName}; provide exactly one.",
             )
         }
 
         val (document, entry) = candidates.single()
         if (!validateOverlayContract(document, entry, op, ctx)) return null
-        return expressionForDirection(op, ctx, document.source, document.overlay.overlayHash, entry)
+        return when (entry) {
+            is UsingExpressionOverlayEntry ->
+                expressionForDirection(op, ctx, document.source, document.overlay.overlayHash, entry)
+                    ?.let { PostgresUsingExpression(it) }
+            is TypeConversionOverlayEntry -> renderConversion(op, ctx, entry)
+            else -> error("The overlay entry does not declare a type conversion")
+        }
+    }
+
+    private fun conversionHint(op: DiffOperation.AlterColumnType, ctx: PostgresDiffRenderContext): String {
+        if (op.before !is NeutralType.Text || op.after != NeutralType.Json) return ""
+        val source = ctx.sourceFingerprint ?: return ""
+        val target = ctx.targetFingerprint ?: return ""
+        return " For text stored as a JSON string, use conversion 'text-to-json-string' " +
+            "with sourceFingerprint '$source' and targetFingerprint '$target'."
     }
 
     private fun validateOverlayContract(
         document: MigrationOverlayDocument,
-        entry: UsingExpressionOverlayEntry,
+        entry: MigrationOverlayEntry,
         op: DiffOperation.AlterColumnType,
         ctx: PostgresDiffRenderContext,
     ): Boolean {
@@ -59,7 +83,7 @@ internal object PostgresUsingOverlayResolver {
                 ctx = ctx,
                 reason = MigrationBlockedReason.MANUAL_ACTION_REQUIRED,
                 code = "PG_USING_OVERLAY_FINGERPRINTS_MISSING",
-                message = "Using-expression overlays require source and target fingerprints before render.",
+                message = "Conversion overlays require source and target fingerprints before render.",
             )
             return false
         }
@@ -70,7 +94,7 @@ internal object PostgresUsingOverlayResolver {
                 expectedSourceFingerprint = sourceFingerprint,
                 expectedTargetFingerprint = targetFingerprint,
                 expectedDialect = "postgresql",
-                supportedOverlayKinds = setOf(MigrationOverlayKinds.USING_EXPRESSION),
+                supportedOverlayKinds = setOf(MigrationOverlayKinds.USING_EXPRESSION, MigrationOverlayKinds.TYPE_CONVERSION),
             ),
             source = document.source,
         )
@@ -85,7 +109,7 @@ internal object PostgresUsingOverlayResolver {
                 severity = DiffDiagnostic.Severity.BLOCKER,
             )
         }
-        ctx.skip(op, "Using-expression overlay ${document.source} does not satisfy the F.0 contract.")
+        ctx.skip(op, "Conversion overlay ${document.source} failed validation.")
         ctx.addBlocker(MigrationBlockedReason.MANUAL_ACTION_REQUIRED, operationIds = setOf(op.id))
         return false
     }
@@ -153,18 +177,57 @@ internal object PostgresUsingOverlayResolver {
         column: String,
         sourceType: String,
         targetType: String,
-    ): List<Pair<MigrationOverlayDocument, UsingExpressionOverlayEntry>> =
+    ): List<Pair<MigrationOverlayDocument, MigrationOverlayEntry>> =
         documents.flatMap { doc ->
             doc.overlay.entries
-                .filterIsInstance<UsingExpressionOverlayEntry>()
-                .filter {
-                    it.table == table &&
-                        it.column == column &&
-                        canonicalType(it.sourceType) == canonicalType(sourceType) &&
-                        canonicalType(it.targetType) == canonicalType(targetType)
+                .filter { entry ->
+                    when (entry) {
+                        is UsingExpressionOverlayEntry -> entry.table == table &&
+                            entry.column == column &&
+                            canonicalType(entry.sourceType) == canonicalType(sourceType) &&
+                            canonicalType(entry.targetType) == canonicalType(targetType)
+                        is TypeConversionOverlayEntry -> entry.table == table && entry.column == column
+                        else -> false
+                    }
                 }
                 .map { doc to it }
         }
+
+    private fun renderConversion(
+        op: DiffOperation.AlterColumnType,
+        ctx: PostgresDiffRenderContext,
+        entry: TypeConversionOverlayEntry,
+    ): PostgresUsingExpression? {
+        return when (entry.conversion) {
+            TypeConversion.TEXT_TO_JSON_STRING -> when {
+                !entry.conversion.accepts(op.before, op.after) -> block(
+                    op, ctx, MigrationBlockedReason.MANUAL_ACTION_REQUIRED, "PG_TYPE_CONVERSION_TYPE_MISMATCH",
+                    "Conversion '${entry.conversion.wireName}' requires a text column changing to json.",
+                )
+                ctx.direction == PostgresRenderDirection.DOWN -> block(
+                    op, ctx, MigrationBlockedReason.MANUAL_ACTION_REQUIRED, "PG_TYPE_CONVERSION_DOWN_MANUAL",
+                    "Check that every JSON value is a string and fits the original text type before converting back.",
+                )
+                else -> {
+                    ctx.addInfoDiagnostic(
+                        code = "PG_TYPE_CONVERSION_APPLIED",
+                        operationId = op.id,
+                        message = "Applied conversion '${entry.conversion.wireName}' from overlay entry ${entry.id}.",
+                    )
+                    textAsJsonExpression(ctx, entry)
+                }
+            }
+        }
+    }
+
+    private fun textAsJsonExpression(ctx: PostgresDiffRenderContext, entry: TypeConversionOverlayEntry): PostgresUsingExpression {
+        val oldDefault = ctx.currentSchema?.tables?.get(entry.table)?.columns?.get(entry.column)?.default
+        val newDefault = ctx.targetTable(entry.table)?.columns?.get(entry.column)?.default
+        // USING converts rows, not their default. A changed default has its
+        // own operation; an unchanged declaration must be restored here.
+        val restore = oldDefault?.takeIf { it == newDefault }?.let { ctx.sql.toDefaultSql(it, NeutralType.Json) }
+        return PostgresUsingExpression("pg_catalog.to_jsonb(${ctx.sql.quote(entry.column)})", oldDefault != null, restore)
+    }
 
     private fun blockMissingDown(
         op: DiffOperation.AlterColumnType,
@@ -256,7 +319,7 @@ internal object PostgresUsingOverlayResolver {
         reason: MigrationBlockedReason,
         code: String,
         message: String,
-    ): String? {
+    ): Nothing? {
         ctx.skip(op, message, code)
         ctx.addBlocker(reason, operationIds = setOf(op.id))
         return null

@@ -72,6 +72,18 @@ object MigrationOverlayCanonicalJson {
                 },
             )
 
+            is TypeConversionOverlayEntry -> JsonObject(
+                listOf(
+                    "kind" to JsonString(entry.kind),
+                    "id" to JsonString(entry.id),
+                    "table" to JsonString(entry.table),
+                    "column" to JsonString(entry.column),
+                    "conversion" to JsonString(entry.conversion.wireName),
+                    "reviewedByUser" to JsonBoolean(entry.reviewedByUser),
+                    "requiredFeatures" to stringArray(entry.requiredFeatures.sorted()),
+                ),
+            )
+
             is PartitionMappingOverlayEntry -> JsonObject(
                 buildList {
                     add("kind" to JsonString(entry.kind))

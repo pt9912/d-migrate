@@ -477,6 +477,7 @@ internal class MysqlIndexPartitionDdlHelper(
             }
             IndexType.BTREE ->
                 DdlStatement(plainIndexSql(index, indexName, tableName, columnsSql), coveringNotes)
+            IndexType.EQUALITY -> error("Equality indexes are filtered before MySQL generation.")
             // Anders als GIN/GIST/BRIN NICHT weglassen: ein Bitmap-Index ist ein
             // gewoehnlicher Index ueber gewoehnliche Spalten -- nur die
             // Zugriffsmethode ist Oracle-eigen. Ihn zu verwerfen naehme dem

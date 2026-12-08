@@ -6,6 +6,7 @@ import dev.dmigrate.core.diff.migration.Reversibility
 import dev.dmigrate.core.model.ConstraintType
 import dev.dmigrate.driver.DatabaseDialect
 import dev.dmigrate.driver.DdlGenerationOptions
+import dev.dmigrate.driver.EqualityIndexPortability
 import dev.dmigrate.driver.migration.DiffDdlGenerator
 import dev.dmigrate.driver.migration.MigrationBlockedReason
 import dev.dmigrate.driver.migration.MigrationDdlResult
@@ -49,6 +50,7 @@ class MysqlDiffDdlGenerator : DiffDdlGenerator {
         options: DdlGenerationOptions,
         direction: MysqlRenderDirection,
     ): MigrationDdlResult {
+        EqualityIndexPortability.refuseMigration(diff, direction == MysqlRenderDirection.DOWN)?.let { return it }
         val ctx = MysqlDiffRenderContext(
             direction = direction,
             sql = sql,

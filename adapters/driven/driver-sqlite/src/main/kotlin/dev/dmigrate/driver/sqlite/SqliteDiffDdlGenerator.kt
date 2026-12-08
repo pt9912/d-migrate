@@ -9,6 +9,7 @@ import dev.dmigrate.core.model.TableDefinition
 import dev.dmigrate.driver.CheckPreflightGate
 import dev.dmigrate.driver.DatabaseDialect
 import dev.dmigrate.driver.DdlGenerationOptions
+import dev.dmigrate.driver.EqualityIndexPortability
 import dev.dmigrate.driver.migration.DiffDdlGenerator
 import dev.dmigrate.driver.migration.MigrationBlockedReason
 import dev.dmigrate.driver.sqliteContext
@@ -74,6 +75,7 @@ class SqliteDiffDdlGenerator : DiffDdlGenerator {
         options: DdlGenerationOptions,
         direction: SqliteRenderDirection,
     ): MigrationDdlResult {
+        EqualityIndexPortability.refuseMigration(diff, direction == SqliteRenderDirection.DOWN)?.let { return it }
         val ctx = SqliteDiffRenderContext(
             direction = direction,
             sql = sql,

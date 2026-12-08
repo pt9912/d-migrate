@@ -84,7 +84,10 @@ data class MigrationOverlay(
          * Eigenschaft der Aussage, nicht des Befehls, der sie liest.
          */
         fun requiredBindingFor(overlayKind: String): BindingKind? = when (overlayKind) {
-            MigrationOverlayKinds.USING_EXPRESSION, MigrationOverlayKinds.RENAME_MAPPING -> BindingKind.TRANSITION
+            MigrationOverlayKinds.USING_EXPRESSION,
+            MigrationOverlayKinds.TYPE_CONVERSION,
+            MigrationOverlayKinds.RENAME_MAPPING,
+            -> BindingKind.TRANSITION
             MigrationOverlayKinds.PARTITION_MAPPING,
             MigrationOverlayKinds.RAW_TEXT_PROVENANCE,
             -> BindingKind.REPRESENTATION
@@ -109,6 +112,7 @@ data class MigrationOverlayDocument(
 
 object MigrationOverlayKinds {
     const val USING_EXPRESSION: String = "using-expression"
+    const val TYPE_CONVERSION: String = "type-conversion"
     const val RENAME_MAPPING: String = "rename-mapping"
 
     /**

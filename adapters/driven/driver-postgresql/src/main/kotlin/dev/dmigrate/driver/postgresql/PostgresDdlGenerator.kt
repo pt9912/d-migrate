@@ -255,20 +255,25 @@ class PostgresDdlGenerator : AbstractDdlGenerator(PostgresTypeMapper()), Deferre
         options: DdlGenerationOptions,
         skipped: MutableList<SkippedObject>,
     ): List<DdlStatement> {
-        val generatedNames = indexNameAllocator.namesFor(tableName, table.indices)
-        val parentIndices = table.indices.mapIndexed { position, index ->
-            generateIndex(tableName, index, generatedNames[position], table.columns)
-        }
         // AP2a: kind-lokale Indizes je Partition — auf der Partitionstabelle
         // erzeugt (Partitionen erben die Spalten des Parents). Im selben
         // Index-Phasenlauf wie die Top-Level-Indizes, damit die Tabellen schon stehen.
-        val partitionIndices = table.partitioning?.partitions.orEmpty().flatMap { partition ->
-            val names = indexNameAllocator.namesFor(partition.name, partition.indices)
-            partition.indices.mapIndexed { position, index ->
-                generateIndex(partition.name, index, names[position], table.columns)
+        val indexedRelations = listOf(tableName to table.indices) +
+            table.partitioning?.partitions.orEmpty().map { it.name to it.indices }
+        return indexedRelations.flatMap { (relation, indexes) ->
+            val names = indexNameAllocator.namesFor(relation, indexes)
+            indexes.mapIndexed { position, index ->
+                val name = names[position]
+                if (index.type != IndexType.EQUALITY) return@mapIndexed generateIndex(relation, index, name, table.columns)
+                val refusal = PostgresEqualityIndex.refusal(index, table, currentServerVersion)
+                if (refusal != null) {
+                    val note = TransformationNote(NoteType.ACTION_REQUIRED, "E057", "$relation.$name", refusal)
+                    skipped += SkippedObject.from(note, "index")
+                    return@mapIndexed DdlStatement("", notes = listOf(note))
+                }
+                DdlStatement(PostgresEqualityIndex.createSql(quoteQualified(relation), quoteIdentifier(name), index, ::quoteIdentifier))
             }
         }
-        return parentIndices + partitionIndices
     }
 
     private fun generateIndex(

@@ -1601,7 +1601,7 @@ sagen die vorhandenen Felder — nicht die Formatversion:
 
 | Bindung | Felder | Aussage |
 |---|---|---|
-| Uebergang | `sourceFingerprint`, `targetFingerprint` | Eine Aussage ueber **zwei** Zustaende, die ohne beide sinnlos ist (`using-expression`, `rename-mapping`) |
+| Uebergang | `sourceFingerprint`, `targetFingerprint` | Eine Aussage ueber **zwei** Zustaende, die ohne beide sinnlos ist (`using-expression`, `type-conversion`, `rename-mapping`) |
 | Darstellung | `schemaFingerprint` | Eine Aussage ueber die Schreibweise **eines** Schemas; der IST-Zustand einer laufenden Datenbank ist dafuer belanglos (`partition-mapping`) |
 
 Regeln:
@@ -1611,7 +1611,7 @@ Regeln:
 - Beide Bindungen zugleich oder keine von beiden ist ein Formatfehler, keine
   Vorliebe.
 - Ein Uebergangs-Dokument bleibt `migration-overlay.v1` — es benutzt nichts,
-  was v2 hinzufuegt, und bleibt damit fuer aeltere Staende lesbar. Eine
+  was v2 hinzufuegt. Eine
   Darstellung verlangt `.v2`; sie in einem v1-Dokument zu fuehren ist ein
   Widerspruch und wird beim Lesen abgelehnt.
 - Ein Befehl, der Darstellungs-Overlays nicht pruefen kann, lehnt sie ab
@@ -1620,6 +1620,17 @@ Regeln:
   Abdruck des vorgelegten Dokuments im Meldungstext. Er ist eine Inhaltssumme,
   kein Geheimnis — wer die Datei hat, kann ihn ausrechnen; ohne ihn waere ein
   von Hand geschriebenes Overlay nicht abzugeben.
+
+### Overlay-Art `type-conversion`
+
+Ein Übergangs-Overlay mit `overlayKind: "type-conversion"` trägt je Spalte
+einen Eintrag mit `kind: "type-conversion"`, `id`, `table`, `column`,
+`conversion` und `reviewedByUser: true`. Wie bei anderen Overlays können
+`requiredFeatures` angegeben werden. Derzeit ist `text-to-json-string` für
+den PostgreSQL-Treiber verfügbar. Er gleicht die Spaltentypen des gebundenen
+Übergangs ab. Eine freie SQL-Angabe ist in dieser Overlay-Art unzulässig.
+Der Plan verlangt genau eine Konvertierung pro Typwechsel und meldet den
+Rückweg als manuell.
 
 ### Overlay-Art `raw-text-provenance`
 

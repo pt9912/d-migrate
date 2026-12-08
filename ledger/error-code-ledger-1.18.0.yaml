@@ -1,0 +1,13 @@
+version: "1.18.0"
+entries:
+  - code: E057
+    level: error
+    status: active
+    entry_type: standard
+    note: "Generate skips an exact equality index when the target cannot enforce its semantics."
+    test_path: "test/cross-dialect-matrix/src/test/kotlin/dev/dmigrate/test/matrix/EqualityIndexPortabilityTest.kt"
+    evidence_paths:
+      - source: "adapters/driven/driver-common/src/main/kotlin/dev/dmigrate/driver/EqualityIndexPortability.kt"
+        path_type: production
+      - source: "adapters/driven/driver-postgresql/src/main/kotlin/dev/dmigrate/driver/postgresql/PostgresDdlGenerator.kt"
+        path_type: production

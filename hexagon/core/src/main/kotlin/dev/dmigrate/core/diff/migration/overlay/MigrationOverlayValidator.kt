@@ -21,6 +21,7 @@ data class MigrationOverlayValidationContext(
     val supportedFormatVersions: Set<String> = MigrationOverlay.SUPPORTED_FORMAT_VERSIONS,
     val supportedOverlayKinds: Set<String> = setOf(
         MigrationOverlayKinds.USING_EXPRESSION,
+        MigrationOverlayKinds.TYPE_CONVERSION,
         MigrationOverlayKinds.RENAME_MAPPING,
         MigrationOverlayKinds.PARTITION_MAPPING,
         MigrationOverlayKinds.RAW_TEXT_PROVENANCE,
@@ -467,6 +468,25 @@ object MigrationOverlayValidator {
                     block(
                         MigrationOverlayDiagnostics.USER_REVIEW_REQUIRED,
                         "reviewedByUser must be true for using-expression entries",
+                        entry,
+                    )
+                }
+            }
+
+            is TypeConversionOverlayEntry -> {
+                requireEntryNonBlank("table", entry.table)
+                requireEntryNonBlank("column", entry.column)
+                if (!entry.reviewedByUser) {
+                    block(
+                        MigrationOverlayDiagnostics.USER_REVIEW_REQUIRED,
+                        "reviewedByUser must be true for type-conversion entries",
+                        entry,
+                    )
+                }
+                if (context.expectedDialect != "postgresql") {
+                    block(
+                        MigrationOverlayDiagnostics.DIALECT_MISMATCH,
+                        "Conversion '${entry.conversion.wireName}' is unsupported on ${context.expectedDialect}",
                         entry,
                     )
                 }

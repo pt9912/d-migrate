@@ -11,6 +11,8 @@ import dev.dmigrate.core.diff.migration.overlay.PartitionMappingOverlayEntry
 import dev.dmigrate.core.diff.migration.overlay.RawTextProvenanceFields
 import dev.dmigrate.core.diff.migration.overlay.RawTextProvenanceOverlayEntry
 import dev.dmigrate.core.diff.migration.overlay.RenameMappingOverlayEntry
+import dev.dmigrate.core.diff.migration.overlay.TypeConversion
+import dev.dmigrate.core.diff.migration.overlay.TypeConversionOverlayEntry
 import dev.dmigrate.core.diff.migration.overlay.UsingExpressionOverlayEntry
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -27,6 +29,25 @@ class MigrationOverlayJsonCodecTest : FunSpec({
         val encoded = MigrationOverlayCanonicalJson.encode(overlay)
 
         codec.read(encoded.byteInputStream()) shouldBe overlay
+    }
+
+    test("round-trips the named conversion and rejects a SQL expression in its entry") {
+        val overlay = signedOverlay().copy(
+            overlayKind = MigrationOverlayKinds.TYPE_CONVERSION,
+            entries = listOf(
+                TypeConversionOverlayEntry(
+                    id = "convert-value", table = "attributes", column = "value",
+                    conversion = TypeConversion.TEXT_TO_JSON_STRING, reviewedByUser = true,
+                ),
+            ),
+        ).withComputedHash()
+        val encoded = MigrationOverlayCanonicalJson.encode(overlay)
+        codec.read(encoded.byteInputStream()) shouldBe overlay
+        val withExpression = encoded.replace(
+            "\"conversion\": \"text-to-json-string\"",
+            "\"conversion\": \"text-to-json-string\", \"upUsingExpression\": \"other_column\"",
+        )
+        shouldThrow<MigrationOverlayJsonDecodeException> { codec.read(withExpression.byteInputStream()) }
     }
 
     test("reads unsigned overlays so validation can report missing hash") {

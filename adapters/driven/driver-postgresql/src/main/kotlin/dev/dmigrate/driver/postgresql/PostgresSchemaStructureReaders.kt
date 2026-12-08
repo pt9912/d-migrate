@@ -170,6 +170,7 @@ private fun mapPostgresIndices(indexRows: List<dev.dmigrate.driver.metadata.Inde
             type = when (index.type) {
                 "btree" -> IndexType.BTREE
                 "hash" -> IndexType.HASH
+                "equality" -> IndexType.EQUALITY
                 "gin" -> IndexType.GIN
                 "gist" -> IndexType.GIST
                 "brin" -> IndexType.BRIN

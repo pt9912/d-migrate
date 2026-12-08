@@ -5,6 +5,7 @@ import dev.dmigrate.core.diff.migration.DiffResult
 import dev.dmigrate.core.diff.migration.Reversibility
 import dev.dmigrate.driver.DatabaseDialect
 import dev.dmigrate.driver.DdlGenerationOptions
+import dev.dmigrate.driver.EqualityIndexPortability
 import dev.dmigrate.driver.migration.DiffDdlGenerator
 import dev.dmigrate.driver.migration.MigrationBlockedReason
 import dev.dmigrate.driver.migration.MigrationDdlResult
@@ -54,6 +55,7 @@ class OracleDiffDdlGenerator : DiffDdlGenerator {
         render(diff, options, direction = OracleRenderDirection.DOWN)
 
     private fun render(diff: DiffResult, options: DdlGenerationOptions, direction: OracleRenderDirection): MigrationDdlResult {
+        EqualityIndexPortability.refuseMigration(diff, direction == OracleRenderDirection.DOWN)?.let { return it }
         val ctx = OracleDiffRenderContext(
             direction = direction,
             sql = sql,

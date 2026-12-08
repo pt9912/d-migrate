@@ -1,9 +1,11 @@
 package dev.dmigrate.core.validation
 
 import dev.dmigrate.core.model.ConstraintType
+import dev.dmigrate.core.model.IndexType
 import dev.dmigrate.core.model.NeutralType
 import dev.dmigrate.core.model.SchemaDefinition
 import dev.dmigrate.core.model.TableDefinition
+import dev.dmigrate.core.model.hasPlainEqualityKey
 
 internal object SchemaStructureValidationRules {
 
@@ -15,6 +17,7 @@ internal object SchemaStructureValidationRules {
             validateTableHasColumns(tableName, table, errors)
             validatePrimaryKey(tableName, table, warnings)
             validateIndexColumns(tableName, table, errors)
+            validateEqualityIndexes(tableName, table, errors)
             validatePartitionKey(tableName, table, errors)
             validateCheckExpressionColumns(tableName, table, errors)
             checkFloatWarning(tableName, table, warnings)
@@ -24,6 +27,19 @@ internal object SchemaStructureValidationRules {
         validateViewDependencies(schema, errors)
 
         return ValidationResult(errors, warnings)
+    }
+
+    private fun validateEqualityIndexes(tableName: String, table: TableDefinition, errors: MutableList<ValidationError>) {
+        val indexes = table.indices + table.partitioning?.partitions.orEmpty().flatMap { it.indices }
+        for (index in indexes.filter { it.type == IndexType.EQUALITY }) {
+            if (index.hasPlainEqualityKey()) continue
+            errors += ValidationError(
+                "E005",
+                "Equality index '${index.name ?: "<unnamed>"}' requires two distinct columns " +
+                    "without key modifiers, a predicate or storage options",
+                "tables.$tableName.indices",
+            )
+        }
     }
 
     private fun validateTableHasColumns(

@@ -206,7 +206,7 @@ tables:
           - col1
           - name: col2
             direction: desc   # Optional: asc | desc
-        type: btree            # btree | hash | gin | gist | brin | spgist | spatial | fulltext | bitmap
+        type: btree            # btree | hash | gin | gist | brin | spgist | spatial | fulltext | bitmap | equality
         unique: false          # Default: false; eindeutiger Index, kein UNIQUE-Constraint (SQLite liest ihn als Index zurueck)
         where: "col2 IS NOT NULL" # Optionales Partial-Index-Praedikat (Raw-SQL)
 
@@ -246,6 +246,30 @@ tables:
             - name: idx_part_2025_col
               columns: [col]
 ```
+
+---
+
+## Gleichheitsindex
+
+Ein Index mit `type: equality` beschreibt Gleichheit über den vollständigen
+Schlüssel. `columns` nennt zuerst die Geltungsbereichsspalte und dann die
+Wertspalte. Beide sind einfache, unterschiedliche Spalten ohne Sortierung,
+Präfix, Ausdruck oder weitere Indexoptionen. Mit `unique: true` darf ein
+Schlüssel höchstens einmal vorkommen. Eine Zeile mit SQL-`NULL` in einer der
+beiden Spalten nimmt an dieser Regel nicht teil. Ein JSON-Wert `null` zählt
+dagegen zum Schlüssel.
+
+```yaml
+indices:
+  - name: one_value_per_tenant
+    type: equality
+    columns: [tenant_id, value]
+    unique: true
+```
+
+PostgreSQL ab Version 16 unterstützt Text, UUID und Ganzzahlen für den
+Geltungsbereich und `text` oder `json` für den Wert. Andere Zieldialekte
+sowie partitionierte PostgreSQL-Tabellen melden die fehlende Unterstützung.
 
 ---
 

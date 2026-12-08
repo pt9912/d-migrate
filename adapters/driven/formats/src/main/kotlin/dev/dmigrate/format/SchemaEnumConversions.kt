@@ -14,6 +14,7 @@ internal fun String.toReferentialAction(): ReferentialAction = when (lowercase()
 internal fun String.toIndexType(): IndexType = when (lowercase()) {
     "btree" -> IndexType.BTREE
     "hash" -> IndexType.HASH
+    "equality" -> IndexType.EQUALITY
     "gin" -> IndexType.GIN
     "gist" -> IndexType.GIST
     "brin" -> IndexType.BRIN

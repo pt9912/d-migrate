@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **PostgreSQL-Typmigration von Text zu JSON-Strings (Issue #94).**
+  Ein an das Schemapaar gebundenes `type-conversion`-Overlay übernimmt Text
+  einschließlich leerer Strings, Sonderzeichen und SQL-`NULL` werttreu.
+- **Exakte Gleichheitsindizes für lange Werte (Issue #93).** PostgreSQL ab 16
+  unterstützt `type: equality` über Geltungsbereich und Wert. `unique: true`
+  erzwingt Eindeutigkeit über den vollständigen Schlüssel.
+
 ## [1.17.0] - 2026-12-08
 
 ### Fixed

@@ -116,6 +116,9 @@ internal class PostgresDiffSqlBuilders(private val typeMapper: PostgresTypeMappe
      * ein SQL-Kommentar an dieser Stelle ginge als Anweisung an die Datenbank.
      */
     fun createIndexSql(table: String, idx: IndexDefinition, concurrently: Boolean = false): String? {
+        if (idx.type == IndexType.EQUALITY) {
+            return PostgresEqualityIndex.createSql(quote(table), quote(effectiveIndexName(table, idx)), idx, ::quote, concurrently)
+        }
         val unique = if (idx.unique) "UNIQUE " else ""
         val concurrent = if (concurrently) "CONCURRENTLY " else ""
         // ADR 0025: a neutral FULLTEXT index expands to a GiST index over the precomputed
@@ -157,6 +160,9 @@ internal class PostgresDiffSqlBuilders(private val typeMapper: PostgresTypeMappe
         concurrently: Boolean = false,
         ifExists: Boolean = false,
     ): String {
+        if (idx.type == IndexType.EQUALITY && idx.unique) {
+            return "ALTER TABLE ${quote(table)} DROP CONSTRAINT ${quote(effectiveIndexName(table, idx))};"
+        }
         val concurrent = if (concurrently) "CONCURRENTLY " else ""
         val lenient = if (ifExists) "IF EXISTS " else ""
         return "DROP INDEX $concurrent$lenient${quote(effectiveIndexName(table, idx))};"

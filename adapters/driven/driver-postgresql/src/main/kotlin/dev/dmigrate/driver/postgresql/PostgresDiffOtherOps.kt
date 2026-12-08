@@ -5,6 +5,7 @@ import dev.dmigrate.core.model.ConstraintDefinition
 import dev.dmigrate.core.model.ConstraintType
 import dev.dmigrate.core.model.CustomTypeKind
 import dev.dmigrate.core.model.IndexDefinition
+import dev.dmigrate.core.model.IndexType
 import dev.dmigrate.driver.migration.TransactionScope
 import dev.dmigrate.driver.postgresContext
 import dev.dmigrate.core.model.ViewDefinition
@@ -164,6 +165,7 @@ internal object PostgresDiffOtherOps {
             emitDropIndex(op, ctx, table, op.index)
             return
         }
+        if (!PostgresEqualityIndex.guard(op, ctx, op.index, ctx.targetTable(table))) return
         if (!guardSpatialIndex(op, op.index, ctx, table)) return
         if (!guardIndexOpClass(op, op.index, ctx, table)) return
         if (!guardRawIndexText(op, op.index, ctx)) return
@@ -214,6 +216,7 @@ internal object PostgresDiffOtherOps {
     fun renderDropIndex(op: DiffOperation.DropIndex, ctx: PostgresDiffRenderContext) {
         val table = op.objectRef.path[0]
         if (ctx.direction == PostgresRenderDirection.DOWN) {
+            if (!PostgresEqualityIndex.guard(op, ctx, op.index, ctx.targetTable(table))) return
             if (!guardSpatialIndex(op, op.index, ctx, table)) return
             if (!guardIndexOpClass(op, op.index, ctx, table)) return
             val index = ctx.resolveFullTextIndex(op, table, op.index) ?: return
@@ -239,7 +242,8 @@ internal object PostgresDiffOtherOps {
         table: String,
         index: IndexDefinition,
     ) {
-        val concurrently = ctx.options.postgresContext?.concurrentIndexes == true
+        val concurrently = ctx.options.postgresContext?.concurrentIndexes == true &&
+            !(index.type == IndexType.EQUALITY && index.unique)
         if (!concurrently) {
             ctx.emit(op, ctx.sql.dropIndexSql(table, index))
             return

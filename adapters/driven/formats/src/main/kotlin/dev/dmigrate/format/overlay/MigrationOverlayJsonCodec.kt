@@ -16,6 +16,8 @@ import dev.dmigrate.core.diff.migration.overlay.OverlayText
 import dev.dmigrate.core.diff.migration.overlay.PartitionMappingOverlayEntry
 import dev.dmigrate.core.diff.migration.overlay.RawTextProvenanceOverlayEntry
 import dev.dmigrate.core.diff.migration.overlay.RenameMappingOverlayEntry
+import dev.dmigrate.core.diff.migration.overlay.TypeConversion
+import dev.dmigrate.core.diff.migration.overlay.TypeConversionOverlayEntry
 import dev.dmigrate.core.diff.migration.overlay.UsingExpressionOverlayEntry
 import java.io.InputStream
 import java.io.OutputStream
@@ -124,6 +126,7 @@ class MigrationOverlayJsonCodec {
         }
         return when (val kind = node.requiredText("kind", path)) {
             MigrationOverlayKinds.USING_EXPRESSION -> parseUsingEntry(node, path)
+            MigrationOverlayKinds.TYPE_CONVERSION -> parseTypeConversionEntry(node, path)
             MigrationOverlayKinds.RENAME_MAPPING -> parseRenameEntry(node, path)
             MigrationOverlayKinds.PARTITION_MAPPING -> parsePartitionEntry(node, path)
             MigrationOverlayKinds.RAW_TEXT_PROVENANCE -> parseProvenanceEntry(node, path)
@@ -154,6 +157,18 @@ class MigrationOverlayJsonCodec {
                 MigrationOverlayConversionReversibility.entries.associateBy { it.name },
             ),
             expressionSource = node.requiredText("expressionSource", path),
+            reviewedByUser = node.requiredBoolean("reviewedByUser", path),
+            requiredFeatures = parseRequiredFeatures(node.get("requiredFeatures"), "$path.requiredFeatures"),
+        )
+    }
+
+    private fun parseTypeConversionEntry(node: JsonNode, path: String): TypeConversionOverlayEntry {
+        requireOnlyFields(node, TYPE_CONVERSION_ENTRY_FIELDS, path)
+        return TypeConversionOverlayEntry(
+            id = node.requiredText("id", path),
+            table = node.requiredText("table", path),
+            column = node.requiredText("column", path),
+            conversion = node.requiredEnum("conversion", path, TypeConversion.entries.associateBy { it.wireName }),
             reviewedByUser = node.requiredBoolean("reviewedByUser", path),
             requiredFeatures = parseRequiredFeatures(node.get("requiredFeatures"), "$path.requiredFeatures"),
         )
@@ -373,6 +388,15 @@ class MigrationOverlayJsonCodec {
             "dataRisk",
             "reversibility",
             "expressionSource",
+            "reviewedByUser",
+            "requiredFeatures",
+        )
+        private val TYPE_CONVERSION_ENTRY_FIELDS = setOf(
+            "kind",
+            "id",
+            "table",
+            "column",
+            "conversion",
             "reviewedByUser",
             "requiredFeatures",
         )
