@@ -126,9 +126,11 @@ CREATE TABLE sl_pg_identity_int (
 -- seed: sl_pg_geography.id | paket: P4 | quelle: integer
 --   ziel mysql: integer | code: keinen
 --   ziel mssql: integer | code: keinen
+--   ziel oracle: integer | code: keinen
 -- seed: sl_pg_geography.area | paket: P4 | quelle: geometry(srid=4326) | code: R403
 --   ziel mysql: geometry(srid=4326) | code: keinen
 --   ziel mssql: geometry(srid=4326) | code: keinen
+--   ziel oracle: geometry | code: W120
 CREATE TABLE sl_pg_geography (
   id integer PRIMARY KEY,
   area geography(Point, 4326)

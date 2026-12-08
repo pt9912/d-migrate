@@ -366,8 +366,9 @@ MCP-Server): die Formen stehen im Schema-Dokument, das MCP-Artefakt ist YAML,
 und der Harness hat keinen YAML-Leser. Die **Zellen** der Matrix kommen
 unveraendert aus dem MCP-Reverse.
 
-**Oracle** faehrt nur mit `make mcp-e2e-compare-matrix-oracle`; ohne diesen
-Aufruf werden seine Zellen weder gemessen noch geprueft. Der Workflow
+**Oracle** faehrt mit `make mcp-e2e-compare-matrix-oracle`. Der Harness nutzt
+das volle Oracle-Free-Image mit Spatial, damit das PostGIS-Quellschema auch am
+Oracle-Ziel anwendbar ist. Der Workflow
 `MCP-E2E Compare-Matrix` faehrt die Matrix ohne Oracle (manuell, woechentlich
 und bei Aenderungen am Harness, am `Makefile`, unter `make/` oder am
 `Dockerfile`). Er ist kein PR-Gate und kein Pflicht-Check, wird bei einer
@@ -386,8 +387,8 @@ make docker-build IMAGE_TAG=dev   # einmalig: d-migrate:dev-Runtime-Image
 make mcp-e2e-smoke                # up + voller Scope-Matrix-Lauf
 make mcp-e2e-roundtrip            # Hin-und-Her-Migrationen, alle schnellen Dialekte
 make mcp-e2e-roundtrip-oracle     # dasselbe mit Oracle (2-3 Min Kaltstart extra)
-make mcp-e2e-compare-matrix       # 5x5-Vergleich ueber MCP gegen die gepinnten Erwartungen
-make mcp-e2e-compare-matrix-oracle  # dasselbe mit Oracle
+make mcp-e2e-compare-matrix       # vier Dialekte ueber MCP gegen die gepinnten Erwartungen
+make mcp-e2e-compare-matrix-oracle  # 5x5-Vergleich mit Oracle
 make mcp-e2e-down                 # Container stoppen (Volume bleibt)
 make mcp-e2e-purge                # Container + Volume entfernen
 ```

@@ -778,6 +778,11 @@ Besonderheiten:
   wird mit W152 übersprungen. Ein **Volltext-Index** dagegen wird gerendert:
   Oracle Text indiziert gerade große Textspalten, das ist dort der Normalfall
   (siehe den Volltext-Abschnitt unten)
+- **Direkter LOB-Vergleich in einem CHECK**: Oracle lehnt beispielsweise
+  `lob IN (...)` und `lob >= other_lob` mit ORA-22848 ab.
+  `schema generate` behält den Spaltentyp bei und meldet den übersprungenen
+  CHECK mit E057 im Report. `LIKE`, `IS NULL` und Vergleiche auf dem
+  Ergebnis einer LOB-Funktion bleiben möglich.
 - `ON DELETE` kennt nur `CASCADE`/`SET NULL`; `RESTRICT`/`NO_ACTION`
   entsprechen dem Oracle-Default (keine Klausel) und werden ohne Notiz
   weggelassen, `SET_DEFAULT` wird verworfen + W153. Oracle kennt kein
@@ -997,6 +1002,10 @@ CONSTRAINT `fk_orders_customer_id` FOREIGN KEY (`customer_id`)
 | `set_null` | `SET NULL` |
 | `set_default` | `SET DEFAULT` |
 | `no_action` | `NO ACTION` |
+
+PostgreSQL rendert die angegebenen Aktionen auch in `schema migrate` für
+Fremdschlüssel-Constraints in `CREATE TABLE` und `ALTER TABLE … ADD CONSTRAINT`.
+Für eine nicht angegebene Aktion gilt der PostgreSQL-Standard `NO ACTION`.
 
 MSSQL kennt kein `RESTRICT`; `restrict` wird als `NO ACTION` gerendert
 (semantisch identisch, da SQL Server keine aufschiebbaren Constraints hat).

@@ -152,7 +152,7 @@ der Graduation stehen.
 | Der Workflow der Compare-Matrix ist bei der Graduation noch nie in CI gelaufen | ebenda, Teil 3 (Beobachtungspunkt) |
 | Das FTS-Testimage pinnt das Paket `mssql-server` nicht | [`../open/mssql-testimage-2025-cu1-startet-nicht.md`](../open/mssql-testimage-2025-cu1-startet-nicht.md), Nachtrag |
 | `make doc-immutable` friert `superseded`-ADRs nicht ein (P7-DoD 3 eingeschränkt) | [`../done/doc-immutable-lokal-still-gruen.md`](doc-immutable-lokal-still-gruen.md), Nachtrag — geschlossen 2026-09-17 |
-| Oracle in Repro und Harnesses nicht gefahren | [`../open/mcp-e2e-oracle-nicht-gefahren.md`](../open/mcp-e2e-oracle-nicht-gefahren.md) |
+| Oracle in Repro und Harnesses nicht gefahren | [`../done/mcp-e2e-oracle-nicht-gefahren.md`](../done/mcp-e2e-oracle-nicht-gefahren.md) |
 | Usage-Fehler enden mit Exit 1 statt 2 (Review Runde 5, M-3) | [`../open/cli-usage-fehler-exit-1-statt-2.md`](../open/cli-usage-fehler-exit-1-statt-2.md) |
 | Kein statisches Gate für Shell, Kotlin und YAML; zwei vorbestehende shellcheck-Befunde in `examples/mcp-e2e/scripts/smoke-scope-matrix.sh` | [`semgrep-scoped-packs.md`](../next/semgrep-scoped-packs.md), Nachtrag |
 

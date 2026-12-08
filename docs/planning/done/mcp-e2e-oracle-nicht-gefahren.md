@@ -1,6 +1,6 @@
 # Oracle ist in den Compare-Harnesses von `examples/mcp-e2e` nie gefahren
 
-> **Status:** Befund (Test-Infrastruktur), 2026-09-17.
+> **Status:** Abgeschlossen am 2026-12-08. Ursprünglicher Befund vom 2026-09-17.
 > **Trigger:** Die E2E-Harnesses des Compare-Slices
 > [`compare-projektion-und-normalisierung.md`](../done/compare-projektion-und-normalisierung.md)
 > (fünfter Bauabschnitt, „E2E-Harnesses"; „Offen"). Beide Harnesses kennen
@@ -36,3 +36,18 @@
    ein Befund ist, entscheidet der Lauf, nicht diese Notiz.
 4. Ob der Workflow Oracle mitnimmt, ist eine eigene Frage (Laufzeit,
    Image-Größe).
+
+## Closure
+
+- Die Messung läuft in einem eigenen Compose-Projekt. Das volle, per Digest
+  gepinnte Oracle-Free-Image stellt für PostgreSQL → Oracle den Typ
+  `SDO_GEOMETRY` bereit. Der Generate-Report nennt mit W120, dass der
+  Spaltentyp den SRID nicht trägt.
+- SQLite → Oracle erhält seine LOB-Spalten. Unzulässige direkte Vergleiche
+  in CHECK-Constraints erscheinen als übersprungene Objekte mit E057.
+  Die entstandene DDL lässt sich anwenden.
+- Die acht Oracle-Zellen der Compare-Matrix sind gemessen, gepinnt und in
+  einem zweiten Lauf bestätigt. Der Roundtrip läuft über alle fünf Dialekte.
+  Die Oracle-Variante bleibt ein Opt-in.
+
+[Gemessene Erwartungen](../../../examples/mcp-e2e/expected/compare-matrix.env)

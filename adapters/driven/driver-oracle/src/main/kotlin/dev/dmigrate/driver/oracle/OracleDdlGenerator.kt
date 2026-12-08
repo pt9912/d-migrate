@@ -150,6 +150,11 @@ class OracleDdlGenerator private constructor(
         for (constraint in table.constraints) {
             if (options.deferForeignKeys && constraint.type == ConstraintType.FOREIGN_KEY) continue
             if ((name to constraint.name) in deferredConstraints) continue
+            val refusal = OracleLobCheckSupport.refusal(name, constraint, unkeyableColumns)
+            if (refusal != null) {
+                refusal.record(notes, skipped)
+                continue
+            }
             columnHelper.generateConstraintClause(
                 name, constraint, unkeyableColumns, notes,
                 OracleIdentifierRequoter.knownIdentifiers(schema), skipped,

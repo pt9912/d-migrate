@@ -173,7 +173,7 @@ Matrix berührt:
   kann eine solche Zelle also ändern, ohne sie zu öffnen.
 - **Oracle bleibt Opt-in** (`make mcp-e2e-compare-matrix-oracle`), und auf dem
   Messhost bis zur Klärung von
-  [`../open/mcp-e2e-oracle-nicht-gefahren.md`](../open/mcp-e2e-oracle-nicht-gefahren.md)
+  [`../done/mcp-e2e-oracle-nicht-gefahren.md`](../done/mcp-e2e-oracle-nicht-gefahren.md)
   nicht zulässig. Oracle-Pakete nehmen in `:test:integration-oracle` ab.
 - **Die Matrix ist lokal zu fahren — das Gate fängt sie nicht auf.** Der
   Workflow löste bei Push nur für `examples/mcp-e2e/**`, `Makefile`, `make/**`

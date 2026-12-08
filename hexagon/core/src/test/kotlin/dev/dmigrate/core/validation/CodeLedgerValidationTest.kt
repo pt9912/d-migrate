@@ -549,6 +549,24 @@ class CodeLedgerValidationTest : FunSpec({
         }
     }
 
+    test("1.17.0 error ledger records the Oracle E057 test and evidence") {
+        val content = readLedger("error-code-ledger-1.17.0.yaml")
+        val code = "E057"
+        content shouldContain "version: \"1.17.0\""
+        extractCodes(content).count { it == code } shouldBe 1
+        extractField(content, code, "status") shouldBe "active"
+        extractField(content, code, "level") shouldBe "error"
+        extractField(content, code, "entry_type") shouldBe "standard"
+
+        val testPath = requireNotNull(extractField(content, code, "test_path"))
+        File(repoRoot, testPath).isFile shouldBe true
+        File(repoRoot, testPath).readText() shouldContain "ORA-22848"
+        val sources = extractEvidenceSources(content, code)
+        sources.shouldNotBeEmpty()
+        sources.all { File(repoRoot, it).isFile } shouldBe true
+        extractPathTypes(content, code).toSet() shouldBe setOf("production", "test")
+    }
+
     // ─── 1.1.0 Warning Ledger Validation ────────────────────────
 
     test("1.1.0 warning ledger exists with version 1.1.0") {

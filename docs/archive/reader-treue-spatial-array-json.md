@@ -830,7 +830,7 @@ Compare-Slices):
 `:test:integration-oracle` (`ORACLE_FULL`). Ein `seeds/oracle.sql` ohne
 Spatial ist erlaubt, wird aber nur mit `make mcp-e2e-compare-matrix-oracle`
 gefahren — und das ist auf dem Messhost bis zur Klärung aus
-[`../planning/open/mcp-e2e-oracle-nicht-gefahren.md`](../planning/open/mcp-e2e-oracle-nicht-gefahren.md)
+[`../planning/done/mcp-e2e-oracle-nicht-gefahren.md`](../planning/done/mcp-e2e-oracle-nicht-gefahren.md)
 nicht zulässig (fremder Container).
 
 **DoD:**

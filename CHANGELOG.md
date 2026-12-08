@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Oracle-Generate meldet direkte LOB-Vergleiche in CHECKs mit E057.**
+  Die erzeugte Tabelle behält ihren LOB-Spaltentyp. Der Report nennt den
+  übersprungenen CHECK, den Oracle mit `ORA-22848` ablehnen würde.
+- **PostgreSQL-Migrationen erhalten Referenzaktionen an Fremdschlüsseln (Issue #90).**
+  `schema migrate` schreibt `ON DELETE` und `ON UPDATE` auch für Tabellen-Constraints.
+- **Unbekannte Schlüssel in Schemadateien werden gemeldet (Issue #91).**
+  `schema validate`, `schema generate` und `schema migrate` nennen den Schlüsselpfad.
+  Mit `--strict` endet der Befehl bei solchen Schlüsseln mit Exit `3`.
+
 ### Security
 
 - **Apache Kerby ist nicht mehr Teil der Distribution** (CVE-2026-57914, `kerby-asn1`). Die sieben Jars kamen über

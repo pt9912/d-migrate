@@ -1,0 +1,13 @@
+version: "1.17.0"
+entries:
+  - code: E057
+    level: error
+    status: active
+    entry_type: standard
+    note: "Oracle schema generate skips CHECK constraints with direct LOB comparisons (ORA-22848)."
+    test_path: "adapters/driven/driver-oracle/src/test/kotlin/dev/dmigrate/driver/oracle/OracleDdlGeneratorTableTest.kt"
+    evidence_paths:
+      - source: "adapters/driven/driver-oracle/src/main/kotlin/dev/dmigrate/driver/oracle/OracleLobCheckSupport.kt"
+        path_type: production
+      - source: "examples/mcp-e2e/expected/compare-matrix.env"
+        path_type: test

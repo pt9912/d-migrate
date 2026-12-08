@@ -21,12 +21,20 @@ object ViewQueryTokenSupport {
 
 object ViewQueryTokenizer {
 
-    fun tokenize(sql: String): List<ViewQueryToken> {
+    fun tokenize(sql: String): List<ViewQueryToken> = tokenize(sql, skipComments = false)
+
+    fun tokenizeWithoutComments(sql: String): List<ViewQueryToken> = tokenize(sql, skipComments = true)
+
+    private fun tokenize(sql: String, skipComments: Boolean): List<ViewQueryToken> {
         val tokens = mutableListOf<ViewQueryToken>()
         var index = 0
         while (index < sql.length) {
             val char = sql[index]
             when {
+                skipComments && sql.startsWith("--", index) ->
+                    index = sql.indexOf('\n', index + 2).takeIf { it >= 0 } ?: sql.length
+                skipComments && sql.startsWith("/*", index) ->
+                    index = sql.indexOf("*/", index + 2).takeIf { it >= 0 }?.plus(2) ?: sql.length
                 char.isWhitespace() -> index = scanWhitespace(sql, index, tokens)
                 char == '\'' -> index = scanStringLiteral(sql, index, tokens)
                 char == '(' -> {

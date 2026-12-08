@@ -35,6 +35,44 @@ class OracleDdlGeneratorTableTest : FunSpec({
     fun createTableSql(result: dev.dmigrate.driver.DdlResult): String =
         result.statements.single { it.sql.startsWith("CREATE TABLE") }.sql
 
+    test("Oracle reports unsupported direct LOB comparisons and keeps compatible checks") {
+        val table = TableDefinition(
+            columns = mapOf(
+                "segment" to ColumnDefinition(NeutralType.Text()),
+                "placed_at" to ColumnDefinition(NeutralType.Text()),
+                "shipped_at" to ColumnDefinition(NeutralType.Text()),
+                "category" to ColumnDefinition(NeutralType.Text(20)),
+            ),
+            constraints = listOf(
+                ConstraintDefinition("ck_segment_values", ConstraintType.CHECK, expression = "segment IN ('a', 'b')"),
+                ConstraintDefinition("ck_category_values", ConstraintType.CHECK, expression = "category IN ('a', 'b')"),
+                ConstraintDefinition("ck_segment_prefix", ConstraintType.CHECK, expression = "segment LIKE 'a%'"),
+                ConstraintDefinition(
+                    "ck_segment_length", ConstraintType.CHECK,
+                    expression = "LENGTH(segment) > 1 /* segment >= 'z' */",
+                ),
+                ConstraintDefinition(
+                    "ck_shipping_order", ConstraintType.CHECK,
+                    expression = "\"shipped_at\" IS NULL OR \"shipped_at\" >= \"placed_at\"",
+                ),
+            ),
+        )
+        val result = generator.generate(schema(mapOf("customers" to table)))
+
+        val sql = createTableSql(result)
+        sql shouldContain "\"segment\" CLOB"
+        sql shouldContain "CONSTRAINT \"ck_category_values\""
+        sql shouldContain "CONSTRAINT \"ck_segment_prefix\""
+        sql shouldContain "CONSTRAINT \"ck_segment_length\""
+        sql shouldNotContain "ck_segment_values"
+        sql shouldNotContain "ck_shipping_order"
+        result.skippedObjects.map { it.name } shouldBe listOf("ck_segment_values", "ck_shipping_order")
+        for (skipped in result.skippedObjects) {
+            skipped.code shouldBe "E057"
+            skipped.reason shouldContain "ORA-22848"
+        }
+    }
+
     test("ein benannter UNIQUE auf einer LOB-Spalte wird nicht erzeugt, sondern gemeldet") {
         // Oracle laesst auf einem LOB keine Eindeutigkeit zu — weder als
         // Constraint (ORA-02329) noch als eindeutiger Index (ORA-02327). Ein
