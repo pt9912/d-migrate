@@ -48,8 +48,8 @@ stacks.
 
 ## What can I run today?
 
-d-migrate is a working production tool at version **1.17.0**
-(stable, [released 2026-12-08](https://github.com/pt9912/d-migrate/releases/tag/v1.17.0)).
+d-migrate is a working production tool at version **1.18.0**
+(stable, [released 2026-12-09](https://github.com/pt9912/d-migrate/releases/tag/v1.18.0)).
 
 The current capabilities:
 
@@ -161,8 +161,10 @@ See [Quick start](#quick-start) below for more concrete recipes.
 
 The full release history lives in [`CHANGELOG.md`](CHANGELOG.md).
 
-- **Current stable** · **1.17.0** (2026-12-08) — what `:latest`,
-  Homebrew and an unpinned `docker pull` give you. Schema commands report unknown
+- **Current stable** · **1.18.0** (2026-12-09) — what `:latest`, Homebrew and an
+  unpinned `docker pull` give you. PostgreSQL migrations can preserve text as
+  JSON strings (#94) and enforce exact scoped uniqueness for long values (#93).
+  1.17.0 (2026-12-08) — Schema commands report unknown
   keys and support `--strict`. PostgreSQL migrations retain foreign-key actions,
   and Oracle generation reports unsupported direct LOB comparisons in checks.
   1.16.1 (2026-11-27) — **Native image: MCP

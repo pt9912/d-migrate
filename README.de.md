@@ -54,7 +54,7 @@ hinweg gemeinsam ist.
 ## Was kann ich heute laufen lassen?
 
 d-migrate ist ein produktiv nutzbares Werkzeug in Version
-**1.17.0** (stabil, [veröffentlicht 2026-12-08](https://github.com/pt9912/d-migrate/releases/tag/v1.17.0)).
+**1.18.0** (stabil, [veröffentlicht 2026-12-09](https://github.com/pt9912/d-migrate/releases/tag/v1.18.0)).
 
 Die aktuellen Fähigkeiten:
 
@@ -175,8 +175,10 @@ Rezepte.
 Die vollständige Release-History steht in
 [`CHANGELOG.md`](CHANGELOG.md).
 
-- **Aktuelles Stable** · **1.17.0** (2026-12-08) — das, was `:latest`,
-  Homebrew und ein `docker pull` ohne Tag liefern. Die Schema-Befehle melden
+- **Aktuelles Stable** · **1.18.0** (2026-12-09) — das, was `:latest`, Homebrew und
+  ein `docker pull` ohne Tag liefern. PostgreSQL-Migrationen übernehmen Text
+  werttreu als JSON-Strings (#94) und sichern lange Werte exakt je Mandant ab (#93).
+  1.17.0 (2026-12-08) — Die Schema-Befehle melden
   unbekannte Schlüssel und unterstützen `--strict`. PostgreSQL-Migrationen erhalten
   Referenzaktionen, und Oracle-Generate meldet nicht darstellbare CHECK-Vergleiche
   auf LOB-Spalten.
