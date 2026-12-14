@@ -62,7 +62,7 @@
 # Die Version steht bis zur Patch-Stelle: die Workflows reichen nur die Zahl an
 # `setup-gradle` weiter, und `8.14` heisst dort exakt 8.14.0, nicht der neueste
 # Patch-Stand wie beim Docker-Tag.
-FROM gradle:8.14.7-jdk21 AS deps
+FROM gradle:8.14.8-jdk21 AS deps
 
 WORKDIR /src
 
