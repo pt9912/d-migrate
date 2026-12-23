@@ -117,11 +117,18 @@ jobs:
         id: compile
         # Baut die volle CLI (MainKt). native-image ist rechenintensiv (Linux ~10 min); das
         # grosszuegige 60-min-Timeout gibt dem langsameren Windows-Leg Luft.
+        # Issue #70: Auf Linux senkten zwei Builder-Threads die Spitzen-RSS von 10,60 auf
+        # 10,06 GB (GraalVM 25.0.2, 12,98 GB Heap-Budget). Der Compile dauerte 6:00 statt 4:21.
         run: |
           set -o pipefail
 
+          native_args=()
+          if [[ "${RUNNER_OS}" == Linux ]]; then
+            native_args+=(-PnativeParallelism=2)
+          fi
+
           start=$(date +%s)
-          gradle --no-daemon :adapters:driving:cli:nativeCompile 2>&1 | tee native-build.log
+          gradle --no-daemon :adapters:driving:cli:nativeCompile "${native_args[@]}" 2>&1 | tee native-build.log
           status=$?
           end=$(date +%s)
           echo "build_seconds=$(( end - start ))" >> "${GITHUB_OUTPUT}"
