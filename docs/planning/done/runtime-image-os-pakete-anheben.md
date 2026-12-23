@@ -1,7 +1,6 @@
 # Runtime-Images: behebbare OS-Pakete beim Bau anheben
 
-> Status: In Progress (2026-12-23). P1 bis P3 sind geliefert, ausgeliefert mit `v1.18.1`; offen ist nur die
-> Abnahme durch den Eigner.
+> Status: Abgeschlossen (2026-12-23, vom Eigner abgenommen). Ausgeliefert mit `v1.18.1`, siehe „Closure".
 
 - **Trigger**: Issue [#95](https://github.com/pt9912/d-migrate/issues/95), Befund des nächtlichen
   Image-Scans gegen die publizierten Images.
@@ -108,3 +107,10 @@ Keine technischen. P1 und P2 sind unabhängig voneinander, P3 braucht P1.
 - MEDIUM- und LOW-Befunde sowie Befunde ohne Fix bleiben außen vor.
 - Kein Wechsel des Basisimages.
 - Zeitgesteuerte Neubauten zwischen Releases sind nicht Teil dieses Plans.
+
+## Closure (2026-12-23)
+
+- **Geliefert:** `apt-get upgrade` in beiden Runtime-Images, `make image-scan-local` und der Schritt 3.7 in
+  [`releasing.md`](../../user/releasing.md); ausgeliefert mit `v1.18.1`. Der Scan der publizierten Images meldet
+  0 behebbare CRITICAL/HIGH, #95 ist geschlossen. Abnahme durch den Eigner am 2026-12-23.
+- **Offen:** nichts.

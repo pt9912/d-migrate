@@ -538,6 +538,7 @@ Alle folgenden Dateien anpassen:
 | [`README.md`](../../README.md)                                                                      | „Current Status"-Block: alte SNAPSHOT-Notiz durch released-Eintrag mit Link auf den GitHub-Tag ersetzen           |
 | [`README.de.md`](../../README.de.md)                                             | dieselbe Änderung wie in `README.md` (Versionsangabe und „Status"-Block) — im selben Commit, s. [3.6](#36-dokumentations--und-packaging-konsistenz) |
 | [`version.md`](../../version.md)                                                 | „Aktuell"-Zeile, Docker-Tag, neue Verlaufs-Zeile **und** `<a id>`-Anker auf die neue Version verschieben          |
+| [`compare-matrix.env`](../../examples/mcp-e2e/expected/compare-matrix.env)      | `EXPECT_VERSION` auf dieselbe Version wie `build.gradle.kts`; die MCP-E2E-Compare-Matrix vergleicht dagegen       |
 | Versions-Pins in `docs/`                                                         | `make docs-check` nach dem Bump fahren: das Modul `versions` meldet `version-stale` für jeden Pin, der noch die alte Version trägt (z. B. ein `ghcr.io/pt9912/d-migrate:X.Y.Z` in einem Repro-Kommando) — nachziehen |
 | [`docs/user/guide.md`](guide.md), [`spec/cli-spec.md`](../../spec/cli-spec.md), [`spec/architecture.md`](../../spec/architecture.md), [`docs/user/releasing.md`](releasing.md) | falls der Release neue Kommandos, Flags, Distributionen oder Packaging-Schritte dokumentiert                      |
 | [`docs/planning/in-progress/roadmap.md`](../planning/in-progress/roadmap.md)                                                                | Milestone-Datum aktualisieren, Footer `**Stand**:` und `**Status**:` bumpen                                       |
@@ -554,7 +555,8 @@ Versions-Quelle ist [`build.gradle.kts`](../../build.gradle.kts) /
 ### 4.2 Release-Commit auf `main`
 
 ```bash
-git add build.gradle.kts CHANGELOG.md README.md README.de.md version.md docs/planning/in-progress/roadmap.md
+git add build.gradle.kts CHANGELOG.md README.md README.de.md version.md docs/planning/in-progress/roadmap.md \
+  examples/mcp-e2e/expected/compare-matrix.env
 git add docs/user/guide.md spec/cli-spec.md spec/architecture.md docs/user/releasing.md
 git commit -m "Release X.Y.Z"
 git push origin main
@@ -945,12 +947,14 @@ Danach:
 | Datei                             | Änderung                                                                                                                             |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | [`build.gradle.kts`](../../build.gradle.kts)                | `version = "X.Y.Z"` → nächste Entwicklungsversion, z.B. `"X.(Y+1).0-SNAPSHOT"`                                                       |
+| [`compare-matrix.env`](../../examples/mcp-e2e/expected/compare-matrix.env) | `EXPECT_VERSION` auf dieselbe SNAPSHOT-Version |
 | [`CHANGELOG.md`](../../CHANGELOG.md)                    | Neuen leeren `## [Unreleased]`-Block einfügen                                                                                        |
 | [`docs/planning/in-progress/roadmap.md`](../planning/in-progress/roadmap.md)                 | Falls bereits geplant: nächsten Milestone als „in Arbeit" markieren                                                                  |
 | `docs/implementation-plan-<version>.md` | Optional: neuen Plan für nächste Minor-Version anlegen                                                                               |
 
 ```bash
-git add build.gradle.kts CHANGELOG.md docs/planning/in-progress/roadmap.md
+git add build.gradle.kts CHANGELOG.md docs/planning/in-progress/roadmap.md \
+  examples/mcp-e2e/expected/compare-matrix.env
 git commit -m "Bump version to X.(Y+1).0-SNAPSHOT for next development cycle"
 git push origin main
 ```
@@ -1065,6 +1069,7 @@ Für jeden Release abhaken:
 - [ ] [`CHANGELOG.md`](../../CHANGELOG.md) Sektion + Datum
 - [ ] [`README.md`](../../README.md) **und** [`README.de.md`](../../README.de.md) Current-Status-Block
 - [ ] [`version.md`](../../version.md) Aktuell-Zeile, Docker-Tag, Verlaufs-Zeile und Anker
+- [ ] `EXPECT_VERSION` in [`compare-matrix.env`](../../examples/mcp-e2e/expected/compare-matrix.env)
 - [ ] `make docs-check` grün (meldet übersehene Versions-Pins als `version-stale`)
 - [ ] [`docs/user/guide.md`](guide.md), [`spec/cli-spec.md`](../../spec/cli-spec.md), [`spec/architecture.md`](../../spec/architecture.md), [`docs/user/releasing.md`](releasing.md) falls nötig angepasst
 - [ ] [`docs/planning/in-progress/roadmap.md`](../planning/in-progress/roadmap.md) Milestone-Status + Footer
@@ -1093,7 +1098,7 @@ Für jeden Release abhaken:
 - [ ] `verify-homebrew`-Job des Tag-Builds grün (macOS-Install aus dem Tap)
 
 **Post-Release**
-- [ ] [`build.gradle.kts`](../../build.gradle.kts) zurück auf nächste SNAPSHOT-Version (z.B. `X.(Y+1).0-SNAPSHOT`)
+- [ ] [`build.gradle.kts`](../../build.gradle.kts) zurück auf nächste SNAPSHOT-Version (z.B. `X.(Y+1).0-SNAPSHOT`); `EXPECT_VERSION` in [`compare-matrix.env`](../../examples/mcp-e2e/expected/compare-matrix.env) mitziehen
 - [ ] Neuer leerer `[Unreleased]`-Block in CHANGELOG
 - [ ] Formula-Änderung als Repo-Stand nachgezogen, falls sie erst nach Publish finalisiert wurde
 - [ ] Commit `Bump version to X.(Y+1).0-SNAPSHOT for next development cycle` gepusht
