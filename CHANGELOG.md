@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Container-Images enthalten verfügbare Ubuntu-Sicherheitsupdates (Issue #95).**
+  Beim Bau werden die OS-Pakete des JVM- und des nativen Images angehoben. Das behebt
+  CVE-2026-136270 (glibc) und CVE-2026-150246 (shadow-utils, `login`/`passwd`).
+
 ## [1.18.0] - 2026-12-09
 
 ### Added

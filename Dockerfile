@@ -464,7 +464,11 @@ WORKDIR /opt/d-migrate
 # (`SELECT load_extension('mod_spatialite')`); ohne das Flag bleibt SQLite unberührt.
 # Das Ubuntu-Noble-Paket stellt `/usr/lib/<triplet>/mod_spatialite.so` bereit, das
 # `load_extension('mod_spatialite')` über den Standard-Library-Pfad findet.
+#
+# `upgrade`: die Basisimages hinken den Ubuntu-Fixes hinterher; ohne den Schritt liefert ein
+# Release Befunde aus, fuer die es beim Bau schon einen Fix gibt (Issue #95).
 RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
     && apt-get install -y --no-install-recommends libsqlite3-mod-spatialite \
     && rm -rf /var/lib/apt/lists/*
 

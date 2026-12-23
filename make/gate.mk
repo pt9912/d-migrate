@@ -109,6 +109,13 @@ IMAGE_SCAN_REFS ?= ghcr.io/pt9912/d-migrate:latest ghcr.io/pt9912/d-migrate:nati
 image-scan:
 	TRIVY_IMAGE="$(TRIVY_IMAGE)" IMAGE_SCAN_REFS="$(IMAGE_SCAN_REFS)" ./scripts/image-scan.sh
 
+# Dieselbe Pruefung gegen lokal gebaute Images, vor dem Tag (docs/user/releasing.md 3.7).
+IMAGE_SCAN_LOCAL_REFS ?= d-migrate:pre-release d-migrate:native-pre-release
+
+.PHONY: image-scan-local
+image-scan-local:
+	TRIVY_IMAGE="$(TRIVY_IMAGE)" IMAGE_SCAN_SOURCE=local IMAGE_SCAN_REFS="$(IMAGE_SCAN_LOCAL_REFS)" ./scripts/image-scan.sh
+
 # `image-scan` steht bewusst NICHT in `gates`: es prueft das publizierte Image,
 # nicht den Arbeitsbaum, und braucht Netz fuer die Vuln-DB. Sein Ort ist der
 # Nightly (.github/workflows/image-scan.yml).
