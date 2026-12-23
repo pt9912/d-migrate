@@ -1,6 +1,7 @@
 # Runtime-Images: behebbare OS-Pakete beim Bau anheben
 
-> Status: In Progress (2026-12-23). P1 und P2 sind gebaut, P3 (Patch-Release) ist offen.
+> Status: In Progress (2026-12-23). P1 bis P3 sind geliefert, ausgeliefert mit `v1.18.1`; offen ist nur die
+> Abnahme durch den Eigner.
 
 - **Trigger**: Issue [#95](https://github.com/pt9912/d-migrate/issues/95), Befund des nächtlichen
   Image-Scans gegen die publizierten Images.
@@ -62,6 +63,8 @@ Heute fällt ein behebbarer Befund erst im Nightly nach dem Release auf.
 
 - Release mit P1, danach `image-scan.yml` per Dispatch starten.
 - Bei sauberem Scan schließt der Workflow #95 selbst.
+- Erledigt am 2026-12-23: `v1.18.1` ist veröffentlicht, der [Scan](https://github.com/pt9912/d-migrate/actions/runs/51305554793)
+  meldet für `:latest` und `:native` 0 behebbare CRITICAL/HIGH, #95 ist geschlossen.
 
 ## Ergebnis P1 und P2 (lokal, 2026-12-23)
 
