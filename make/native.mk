@@ -79,7 +79,7 @@ native-runtime-from-binary: ## Native: Runtime-Image aus einem fertigen Binary (
 	@test -f "$(NATIVE_BINARY)" || { echo "NATIVE_BINARY '$(NATIVE_BINARY)' existiert nicht" >&2; exit 2; }
 	mkdir -p "$(NATIVE_PREBUILT_DIR)"
 	cp -f "$(NATIVE_BINARY)" "$(NATIVE_PREBUILT_DIR)/d-migrate"
-	$(DOCKER) build -f docker/native-image.Dockerfile --target native-runtime-prebuilt \
+	$(DOCKER) build $(DOCKER_BUILD_FLAGS) -f docker/native-image.Dockerfile --target native-runtime-prebuilt \
 	  --build-arg GRADLE_IMAGE=$(GRADLE_IMAGE) \
 	  --build-context prebuilt="$(NATIVE_PREBUILT_DIR)" \
 	  -t $(NATIVE_RUNTIME_TAG) .

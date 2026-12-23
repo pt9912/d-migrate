@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Trivy gegen die PUBLIZIERTEN Container-Images.
+# Trivy gegen die Container-Images: publiziert (Nightly) oder lokal gebaut (vor dem Release).
 #
-# Prueft, was Anwender tatsaechlich ziehen — nicht den Arbeitsbaum. Zwischen zwei
+# Der Nightly prueft, was Anwender tatsaechlich ziehen — nicht den Arbeitsbaum. Zwischen zwei
 # Releases altert das publizierte Image, ohne dass sich das Repo aendert; ein
 # push-getriggertes Gate ist gegen diesen Fall prinzipiell blind
 # (docs/planning/open/security-gates-not-in-ci.md).
@@ -22,9 +22,11 @@
 # geprueft wurde. Mit `--exit-code 0` heisst ein Nicht-Null-Exit eindeutig
 # "Scan gescheitert"; ueber Befunde entscheidet die Auswertung des JSON.
 #
-# KEIN Docker-Socket: Trivy liest die Images direkt aus der Registry. Das
+# KEIN Docker-Socket: publizierte Images liest Trivy direkt aus der Registry, lokal
+# gebaute (`IMAGE_SCAN_SOURCE=local`, `make image-scan-local`) aus einem Archiv, das
+# `docker save` vorher schreibt. Das
 # Security-Audit vom 2026-07-17 hat das Mounten von /var/run/docker.sock als
-# Host-Root-Ausbruchspfad markiert; fuer publizierte Images braucht es ihn nicht.
+# Host-Root-Ausbruchspfad markiert; gebraucht wird er in keinem der beiden Faelle.
 # Die Vuln-DB wird aus dem Netz geladen — hier gibt es bewusst kein
 # `--network none` wie bei semgrep/a-check: Aktualitaet IST der Zweck.
 #
@@ -34,6 +36,8 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TRIVY_IMAGE="${TRIVY_IMAGE:?TRIVY_IMAGE muss gesetzt sein (Pin steht in make/gate.mk)}"
 IMAGE_SCAN_REFS="${IMAGE_SCAN_REFS:?IMAGE_SCAN_REFS muss gesetzt sein}"
+# registry = publiziertes Image, local = Image aus dem lokalen Docker (vor dem Release).
+IMAGE_SCAN_SOURCE="${IMAGE_SCAN_SOURCE:-registry}"
 # Der Scan-Cache liegt BEWUSST ausserhalb des Quellbaums. Trivy laeuft im
 # Container als root und legt dort Verzeichnisse mit Modus 0700 root an; lag der
 # Cache unter `${ROOT}/.cache/trivy`, brach anschliessend jedes Werkzeug ab, das
@@ -42,12 +46,24 @@ IMAGE_SCAN_REFS="${IMAGE_SCAN_REFS:?IMAGE_SCAN_REFS muss gesetzt sein}"
 CACHE="${TRIVY_CACHE_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/d-migrate-trivy}"
 IGNOREFILE="${ROOT}/.trivyignore.yaml"
 
+case "${IMAGE_SCAN_SOURCE}" in
+  registry | local) ;;
+  *)
+    echo "IMAGE_SCAN_SOURCE muss 'registry' oder 'local' sein, nicht '${IMAGE_SCAN_SOURCE}'." >&2
+    exit 2
+    ;;
+esac
+
 mkdir -p "${CACHE}"
+
+ARCHIVE_DIR="$(mktemp -d)"
+trap 'rm -rf "${ARCHIVE_DIR}"' EXIT
 
 run_trivy() {
   docker run --rm \
     -v "${CACHE}:/root/.cache/trivy" \
     -v "${IGNOREFILE}:/work/.trivyignore.yaml:ro" \
+    -v "${ARCHIVE_DIR}:/scan:ro" \
     "${TRIVY_IMAGE}" image --no-progress --scanners vuln \
     --ignorefile /work/.trivyignore.yaml --exit-code 0 "$@"
 }
@@ -57,9 +73,19 @@ errored=0
 
 for ref in ${IMAGE_SCAN_REFS}; do
   echo "=============================================================="
-  echo "== Vollbericht: ${ref}"
+  echo "== Vollbericht (${IMAGE_SCAN_SOURCE}): ${ref}"
   echo "=============================================================="
-  if ! run_trivy --severity CRITICAL,HIGH,MEDIUM,LOW --format table "${ref}"; then
+  target=("${ref}")
+  if [ "${IMAGE_SCAN_SOURCE}" = "local" ]; then
+    if ! docker save -o "${ARCHIVE_DIR}/image.tar" "${ref}"; then
+      echo "::error title=Image-Scan::Export von ${ref} ist GESCHEITERT (Image lokal nicht gebaut?)."
+      errored=1
+      continue
+    fi
+    target=(--input /scan/image.tar)
+  fi
+
+  if ! run_trivy --severity CRITICAL,HIGH,MEDIUM,LOW --format table "${target[@]}"; then
     echo "::error title=Image-Scan::Scan von ${ref} ist GESCHEITERT (nicht: Befunde gefunden)."
     errored=1
     continue
@@ -69,7 +95,7 @@ for ref in ${IMAGE_SCAN_REFS}; do
   echo "--------------------------------------------------------------"
   echo "-- Handlungspflichtig (CRITICAL/HIGH mit verfuegbarem Fix): ${ref}"
   echo "--------------------------------------------------------------"
-  if ! json="$(run_trivy --severity CRITICAL,HIGH --ignore-unfixed --format json "${ref}")"; then
+  if ! json="$(run_trivy --severity CRITICAL,HIGH --ignore-unfixed --format json "${target[@]}")"; then
     echo "::error title=Image-Scan::Entscheidungslauf fuer ${ref} ist GESCHEITERT."
     errored=1
     continue

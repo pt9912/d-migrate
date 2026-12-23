@@ -1,6 +1,7 @@
 # Runtime-Images: behebbare OS-Pakete beim Bau anheben
 
-- **Status**: Entwurf mit Scope (2026-12-23). Noch kein Code.
+> Status: In Progress (2026-12-23). P1 und P2 sind gebaut, P3 (Patch-Release) ist offen.
+
 - **Trigger**: Issue [#95](https://github.com/pt9912/d-migrate/issues/95), Befund des nächtlichen
   Image-Scans gegen die publizierten Images.
 - **Ziel**: Ein Release enthält keine CRITICAL-/HIGH-Befunde, für die Ubuntu zum Bauzeitpunkt schon
@@ -62,6 +63,24 @@ Heute fällt ein behebbarer Befund erst im Nightly nach dem Release auf.
 - Release mit P1, danach `image-scan.yml` per Dispatch starten.
 - Bei sauberem Scan schließt der Workflow #95 selbst.
 
+## Ergebnis P1 und P2 (lokal, 2026-12-23)
+
+| Image | Behebbare HIGH/CRITICAL vorher (`1.18.0`) | nachher | Größe vorher | Größe nachher |
+| --- | ---: | ---: | ---: | ---: |
+| JVM | 5 | 0 | 759,9 MB | 772,6 MB |
+| nativ | 4 | 0 | 565,8 MB | 582,6 MB |
+
+- `libc6` steht in beiden Images auf `2.39-0ubuntu8.13`, `login` und `passwd` auf
+  `1:4.13+dfsg1-4ubuntu3.4`.
+- Der Größenvergleich stellt den Arbeitsstand dem publizierten `1.18.0` gegenüber. Er enthält damit
+  auch neuere Basisimages, nicht nur `apt-get upgrade`.
+- Das native Image verpackt das Binary von `1.18.0`; geprüft ist damit der Paketstand, nicht neuer Code.
+- Beide Images laufen als uid 10001, und `schema reverse` gegen `?spatialite=true` endet mit Exit 0.
+- Ein lokal nicht vorhandenes Image meldet der Scan mit Exit 2 als gescheitert, nicht als sauber.
+- Die Jobs, die Images veröffentlichen, nutzen keinen Layer-Cache: `docker-deps-cache` hängt nur an
+  Prüf-Jobs. Lokal ist die apt-Schicht dagegen gecacht, deshalb nennt `releasing.md` dort
+  `--no-cache-filter`.
+
 ## Akzeptanzkriterien
 
 - In beiden lokal gebauten Images zeigt `dpkg-query -W login passwd libc6` mindestens die Fix-Versionen
@@ -71,11 +90,11 @@ Heute fällt ein behebbarer Befund erst im Nightly nach dem Release auf.
 - Beide Images starten, laufen als uid 10001 und laden SpatiaLite.
 - Nach dem Release ist der Lauf von `image-scan.yml` grün und #95 geschlossen.
 
-## Offene Entscheidungen
+## Entscheidungen (Eigner, 2026-12-23)
 
-- **Release-Zeitpunkt**: eigenes Patch-Release oder zusammen mit 1.19.0. Eigner-Entscheidung.
-- **P2 als CI-Gate oder als Schritt in der Release-Anleitung**: Vorschlag ist die Anleitung. Als Gate
-  könnte eine neu veröffentlichte CVE einen laufenden Release-Bau ohne eigene Änderung stoppen.
+- **Release-Zeitpunkt**: eigenes Patch-Release, nicht erst mit 1.19.0.
+- **P2 ist ein Schritt der Release-Anleitung, kein CI-Gate.** Als Gate könnte eine neu veröffentlichte
+  CVE einen laufenden Release-Bau ohne eigene Änderung stoppen.
 
 ## Vorbedingungen
 

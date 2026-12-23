@@ -495,6 +495,29 @@ identifizieren. Befehle und jq-Filter: siehe
   `AbstractDdlGenerator`, `SchemaGenerateHelpers`,
   `TransformationReportWriter` und `NoOpAiProvider` gibt es nicht mehr.
 
+### 3.7 Image-Scan vor dem Tag
+
+Der Nightly [`image-scan.yml`](../../.github/workflows/image-scan.yml) prüft nur, was schon
+veröffentlicht ist. Vor dem Tag deshalb beide Runtime-Images lokal bauen und prüfen. `--pull` und
+`--no-cache-filter` sind nötig: aus dem Layer-Cache käme ein alter Paketstand.
+
+```bash
+make docker-oci-build DOCKER_OCI_IMAGE=d-migrate:pre-release \
+  DOCKER_BUILD_FLAGS="--pull --no-cache-filter runtime"
+
+# Das Binary des letzten Releases genügt, geprüft werden die OS-Pakete.
+gh release download vA.B.C -p 'd-migrate-A.B.C-linux-x64' -D /tmp/d-migrate-native
+make native-runtime-from-binary NATIVE_RUNTIME_TAG=d-migrate:native-pre-release \
+  NATIVE_BINARY=/tmp/d-migrate-native/d-migrate-A.B.C-linux-x64 \
+  DOCKER_BUILD_FLAGS="--pull --no-cache-filter native-runtime-base"
+
+make image-scan-local
+```
+
+Rot wird der Lauf nur bei CRITICAL-/HIGH-Befunden, für die es einen Fix gibt; ein gescheiterter Scan
+endet ebenfalls rot und sagt das. Der Schritt ist bewusst kein CI-Gate: eine neu veröffentlichte CVE
+soll keinen laufenden Tag-Build stoppen.
+
 ---
 
 ## 4. Release-Ablauf
@@ -1027,6 +1050,7 @@ Für jeden Release abhaken:
 - [ ] `smokeReleaseZip` ist im lokalen Preflight grün (alle fünf Dialekte, s. 3.2)
 - [ ] Smoke-Tests gegen Fixture-Schemas grün (generate, compare file/file)
 - [ ] DB-basierte Smoke-Tests grün (reverse, compare file/db + db/db, transfer)
+- [ ] `make image-scan-local` grün für beide Runtime-Images (s. 3.7)
 - [ ] CHANGELOG `[Unreleased]` reviewed
 - [ ] [`docs/user/guide.md`](guide.md), [`spec/cli-spec.md`](../../spec/cli-spec.md), [`spec/architecture.md`](../../spec/architecture.md) und [`docs/user/releasing.md`](releasing.md) auf aktuellem Funktionsstand
 - [ ] `koverVerify`, `assembleReleaseAssets` und `release-assets` sind im Workflow korrekt verdrahtet

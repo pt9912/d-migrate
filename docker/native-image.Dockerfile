@@ -156,7 +156,11 @@ FROM ubuntu:24.04 AS native-runtime-base
 
 # mod_spatialite wie die JVM-runtime-Stage: die Spatial-Smokes (`?spatialite=true`) laden die
 # Extension zur Laufzeit ueber den Standard-Library-Pfad. Ohne das Paket schlaegt VA4 fehl.
+#
+# `upgrade`: die Basisimages hinken den Ubuntu-Fixes hinterher; ohne den Schritt liefert ein
+# Release Befunde aus, fuer die es beim Bau schon einen Fix gibt (Issue #95).
 RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
     && apt-get install -y --no-install-recommends libsqlite3-mod-spatialite \
     && rm -rf /var/lib/apt/lists/*
 
