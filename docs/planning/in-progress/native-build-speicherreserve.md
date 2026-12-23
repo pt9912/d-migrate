@@ -1,7 +1,7 @@
 # Native-Image-Bau: Speicherreserve auf dem Runner
 
-> Status: In Progress (2026-12-23). P1 ist gebaut (Commit `ci: reduce Linux native-image build memory
-> pressure`), der Nachweis auf `main` steht aus. P2 bis P4 sind offen.
+> Status: In Progress (2026-12-23). P1 ist erledigt und auf `main` nachgewiesen (Commit `ee504b4b1`).
+> P2 bis P4 sind offen.
 
 - **Trigger**: Issue [#70](https://github.com/pt9912/d-migrate/issues/70). Der Tag-Bau von `v1.12.0`
   brach mit `OutOfMemoryError` ab.
@@ -14,13 +14,14 @@ Bereits geliefert mit `v1.13.0`: Das native Container-Image verpackt das fertige
 ein zweites Mal zu kompilieren. [`native-image.yml`](../../../.github/workflows/native-image.yml)
 meldet die Spitzen-RSS im Verhältnis zur Heap-Grenze und warnt ab 90 %.
 
-Messungen auf dem GitHub-Runner (Linux, 11,92 GB Heap-Grenze, laut Issue):
+Messungen auf dem GitHub-Runner (Linux). Die Heap-Grenze lag bei 11,92 GB, im Lauf auf `main` bei 11,71 GB:
 
 | Stand | Threads | Spitzen-RSS | Anteil | Native-Compile |
 | --- | ---: | ---: | ---: | ---: |
 | `v1.13.0` | nicht angegeben | 10,39 GB | 87 % | nicht angegeben |
 | [Referenzlauf](https://github.com/pt9912/d-migrate/actions/runs/48232899396) | 4 | 10,56 GB | 89 % | 5:38 min |
 | [Testbranch](https://github.com/pt9912/d-migrate/actions/runs/48232844586) | 2 | 10,04 GB | 84 % | 6:41 min |
+| [`main` nach dem Merge, 2026-12-23](https://github.com/pt9912/d-migrate/actions/runs/51283911393) | 2 | 10,11 GB | 86 % | 6:23 min |
 
 Für den Vergleich von zwei und vier Threads liegt je ein Runner-Lauf vor, die Streuung ist nicht
 bekannt. Zwei Läufe zu `v1.12.0` lagen 0,14 GB auseinander (10,38 und 10,24 GB).
@@ -30,9 +31,8 @@ bekannt. Zwei Läufe zu `v1.12.0` lagen 0,14 GB auseinander (10,38 und 10,24 GB)
 ### P1: Zwei Builder-Threads auf Linux
 
 - `native-image.yml` setzt im Linux-Leg `-PnativeParallelism=2`. Windows bleibt unverändert.
-- Offen: nach dem Merge `native-image.yml` per Dispatch auf `main` starten und den neuen Wert hier
-  eintragen. Der Lauf prüft zugleich die Dependabot-Hebungen #97 (GraalVM-Buildtools) und, falls bis
-  dahin gemergt, #99 (`gradle/actions`), die kein PR-Check nativ abdeckt.
+- Erledigt: Der Lauf auf `main` vom 2026-12-23 ist auf Linux und Windows samt MCP-E2E grün, Linux liegt bei
+  86 %. Er deckt auch die Dependabot-Hebungen #97 (GraalVM-Buildtools) und #99 (`gradle/actions`) ab.
 
 ### P2: Erreichbaren Code messen
 
